@@ -1,0 +1,119 @@
+{
+  "dataset_name": "FindIt Real-World Validation Dataset",
+  "description": "100 candidate cross-matching pairs generated from 10 distinct Lost and 10 Found items with real camera photos",
+  "total_pairs": 100,
+  "positive_pairs": 10,
+  "negative_pairs": 90,
+  "ranking_metrics": {
+    "top1_accuracy": 100.0,
+    "top3_accuracy": 100.0,
+    "top5_accuracy": 100.0,
+    "mrr": 1.0
+  },
+  "classification_metrics": {
+    "decision_threshold": 65.0,
+    "precision": 83.33,
+    "recall": 100.0,
+    "f1_score": 90.91,
+    "confusion_matrix": {
+      "tp": 10,
+      "fp": 2,
+      "tn": 88,
+      "fn": 0
+    }
+  },
+  "score_distribution": {
+    "mean_positive_score": 86.54,
+    "mean_negative_score": 51.5,
+    "separation_margin": 35.04
+  },
+  "weights_used": {
+    "visual": 0.2,
+    "textual": 0.3,
+    "location": 0.15,
+    "time": 0.15,
+    "attribute": 0.2
+  },
+  "sample_top_pairs": [
+    {
+      "lost_id": "L001",
+      "lost_title": "Black Smartphone",
+      "found_id": "F001",
+      "found_title": "Found Black Smartphone",
+      "is_ground_truth": true,
+      "category": "Electronics",
+      "sub_scores": {
+        "visual": 84.6,
+        "textual": 72.5,
+        "location": 97.0,
+        "time": 95.6,
+        "attribute": 100.0
+      },
+      "combined_score": 87.5
+    },
+    {
+      "lost_id": "L002",
+      "lost_title": "Blue Water Bottle",
+      "found_id": "F002",
+      "found_title": "Found Blue Water Bottle",
+      "is_ground_truth": true,
+      "category": "Accessories",
+      "sub_scores": {
+        "visual": 78.9,
+        "textual": 76.8,
+        "location": 97.0,
+        "time": 95.6,
+        "attribute": 90.0
+      },
+      "combined_score": 85.7
+    },
+    {
+      "lost_id": "L003",
+      "lost_title": "Gray Backpack",
+      "found_id": "F003",
+      "found_title": "Found Gray Backpack",
+      "is_ground_truth": true,
+      "category": "Bags",
+      "sub_scores": {
+        "visual": 59.7,
+        "textual": 77.7,
+        "location": 97.0,
+        "time": 95.6,
+        "attribute": 90.0
+      },
+      "combined_score": 82.2
+    },
+    {
+      "lost_id": "L004",
+      "lost_title": "Brown Leather Wallet",
+      "found_id": "F004",
+      "found_title": "Found Brown Leather Wallet",
+      "is_ground_truth": true,
+      "category": "Accessories",
+      "sub_scores": {
+        "visual": 88.7,
+        "textual": 73.0,
+        "location": 97.0,
+        "time": 95.6,
+        "attribute": 90.0
+      },
+      "combined_score": 86.5
+    },
+    {
+      "lost_id": "L005",
+      "lost_title": "Wireless Earbuds",
+      "found_id": "F005",
+      "found_title": "Found Wireless Earbuds",
+      "is_ground_truth": true,
+      "category": "Electronics",
+      "sub_scores": {
+        "visual": 66.2,
+        "textual": 74.2,
+        "location": 97.0,
+        "time": 95.6,
+        "attribute": 100.0
+      },
+      "combined_score": 84.4
+    }
+  ]
+}

@@ -1,0 +1,1234 @@
+{
+  "generatedAt": "2026-12-11T07:05:06.006Z",
+  "elapsedMs": 40849,
+  "datasetSource": "Google Open Images V7 (https://storage.googleapis.com/openimages/web/index.html)",
+  "datasetStats": {
+    "totalItems": 500,
+    "lostQueries": 250,
+    "foundGallery": 250,
+    "groundTruthPairsAnnotated": 1250,
+    "positiveGroundTruthPairs": 250,
+    "negativeDistractorPairs": 1000,
+    "trainSplitItems": 350,
+    "validationSplitItems": 74,
+    "testSplitItems": 76,
+    "categoriesCount": 6,
+    "categoryBreakdown": {
+      "Other items": 118,
+      "Glasses / Sunglasses": 100,
+      "Water bottles": 130,
+      "Mobile phones": 68,
+      "Bags / Backpacks": 68,
+      "Watches": 16
+    }
+  },
+  "weights": {
+    "baseline5Factor": {
+      "visual": 0.4,
+      "textual": 0.25,
+      "location": 0.15,
+      "time": 0.1,
+      "attribute": 0.1
+    },
+    "tuned5Factor": {
+      "visual": 0.42,
+      "textual": 0.3,
+      "location": 0.1,
+      "time": 0.05,
+      "attribute": 0.13
+    },
+    "tuned3FactorValidation": {
+      "visual": 0.5,
+      "textual": 0.35,
+      "attribute": 0.15
+    }
+  },
+  "settings": {
+    "as_provided": {
+      "setting": "as_provided",
+      "validationQueries": 37,
+      "testQueries": 38,
+      "fullQueries": 250,
+      "simplexEvaluated": 231,
+      "tunedWeights3Factor": {
+        "visual": 0.5,
+        "textual": 0.35,
+        "attribute": 0.15
+      },
+      "validationTunedMetrics": {
+        "mrr": 0.9865,
+        "nQueries": 37,
+        "recallAt1": 97.3,
+        "precisionAt1": 97.3,
+        "recallAt3": 100,
+        "precisionAt3": 33.33,
+        "recallAt5": 100,
+        "precisionAt5": 20,
+        "recallAt10": 100,
+        "precisionAt10": 10
+      },
+      "test": {
+        "Visual only (RGB/Spatial)": {
+          "mrr": 1,
+          "nQueries": 38,
+          "recallAt1": 100,
+          "precisionAt1": 100,
+          "recallAt3": 100,
+          "precisionAt3": 33.33,
+          "recallAt5": 100,
+          "precisionAt5": 20,
+          "recallAt10": 100,
+          "precisionAt10": 10
+        },
+        "Text only (TF-IDF)": {
+          "mrr": 0.7632,
+          "nQueries": 38,
+          "recallAt1": 55.26,
+          "precisionAt1": 55.26,
+          "recallAt3": 100,
+          "precisionAt3": 33.33,
+          "recallAt5": 100,
+          "precisionAt5": 20,
+          "recallAt10": 100,
+          "precisionAt10": 10
+        },
+        "Attributes only": {
+          "mrr": 0.7632,
+          "nQueries": 38,
+          "recallAt1": 55.26,
+          "precisionAt1": 55.26,
+          "recallAt3": 100,
+          "precisionAt3": 33.33,
+          "recallAt5": 100,
+          "precisionAt5": 20,
+          "recallAt10": 100,
+          "precisionAt10": 10
+        },
+        "Visual + Text": {
+          "mrr": 1,
+          "nQueries": 38,
+          "recallAt1": 100,
+          "precisionAt1": 100,
+          "recallAt3": 100,
+          "precisionAt3": 33.33,
+          "recallAt5": 100,
+          "precisionAt5": 20,
+          "recallAt10": 100,
+          "precisionAt10": 10
+        },
+        "Multimodal (initial 0.40/0.25/0.10)": {
+          "mrr": 1,
+          "nQueries": 38,
+          "recallAt1": 100,
+          "precisionAt1": 100,
+          "recallAt3": 100,
+          "precisionAt3": 33.33,
+          "recallAt5": 100,
+          "precisionAt5": 20,
+          "recallAt10": 100,
+          "precisionAt10": 10
+        },
+        "Multimodal (tuned on validation)": {
+          "mrr": 1,
+          "nQueries": 38,
+          "recallAt1": 100,
+          "precisionAt1": 100,
+          "recallAt3": 100,
+          "precisionAt3": 33.33,
+          "recallAt5": 100,
+          "precisionAt5": 20,
+          "recallAt10": 100,
+          "precisionAt10": 10
+        }
+      },
+      "fullGallery250": {
+        "Visual only (RGB/Spatial)": {
+          "mrr": 0.9651,
+          "nQueries": 250,
+          "recallAt1": 95.2,
+          "precisionAt1": 95.2,
+          "recallAt3": 97.2,
+          "precisionAt3": 32.4,
+          "recallAt5": 97.6,
+          "precisionAt5": 19.52,
+          "recallAt10": 98.8,
+          "precisionAt10": 9.88
+        },
+        "Text only (TF-IDF)": {
+          "mrr": 0.276,
+          "nQueries": 250,
+          "recallAt1": 9.6,
+          "precisionAt1": 9.6,
+          "recallAt3": 33.2,
+          "precisionAt3": 11.07,
+          "recallAt5": 56.4,
+          "precisionAt5": 11.28,
+          "recallAt10": 82.4,
+          "precisionAt10": 8.24
+        },
+        "Attributes only": {
+          "mrr": 0.276,
+          "nQueries": 250,
+          "recallAt1": 9.6,
+          "precisionAt1": 9.6,
+          "recallAt3": 33.2,
+          "precisionAt3": 11.07,
+          "recallAt5": 56.4,
+          "precisionAt5": 11.28,
+          "recallAt10": 82.4,
+          "precisionAt10": 8.24
+        },
+        "Visual + Text": {
+          "mrr": 0.9867,
+          "nQueries": 250,
+          "recallAt1": 97.6,
+          "precisionAt1": 97.6,
+          "recallAt3": 100,
+          "precisionAt3": 33.33,
+          "recallAt5": 100,
+          "precisionAt5": 20,
+          "recallAt10": 100,
+          "precisionAt10": 10
+        },
+        "Multimodal (initial 0.40/0.25/0.10)": {
+          "mrr": 0.9867,
+          "nQueries": 250,
+          "recallAt1": 97.6,
+          "precisionAt1": 97.6,
+          "recallAt3": 100,
+          "precisionAt3": 33.33,
+          "recallAt5": 100,
+          "precisionAt5": 20,
+          "recallAt10": 100,
+          "precisionAt10": 10
+        },
+        "Multimodal (tuned on validation)": {
+          "mrr": 0.9867,
+          "nQueries": 250,
+          "recallAt1": 97.6,
+          "precisionAt1": 97.6,
+          "recallAt3": 100,
+          "precisionAt3": 33.33,
+          "recallAt5": 100,
+          "precisionAt5": 20,
+          "recallAt10": 100,
+          "precisionAt10": 10
+        }
+      },
+      "thresholdSweep": [
+        {
+          "threshold": 0.45,
+          "precision": 0.3577,
+          "recall": 1,
+          "f1_score": 0.5269,
+          "tp": 250,
+          "fp": 449,
+          "tn": 551,
+          "fn": 0
+        },
+        {
+          "threshold": 0.5,
+          "precision": 0.4355,
+          "recall": 1,
+          "f1_score": 0.6068,
+          "tp": 250,
+          "fp": 324,
+          "tn": 676,
+          "fn": 0
+        },
+        {
+          "threshold": 0.55,
+          "precision": 0.4673,
+          "recall": 1,
+          "f1_score": 0.6369,
+          "tp": 250,
+          "fp": 285,
+          "tn": 715,
+          "fn": 0
+        },
+        {
+          "threshold": 0.6,
+          "precision": 0.5198,
+          "recall": 1,
+          "f1_score": 0.684,
+          "tp": 250,
+          "fp": 231,
+          "tn": 769,
+          "fn": 0
+        },
+        {
+          "threshold": 0.65,
+          "precision": 0.6266,
+          "recall": 1,
+          "f1_score": 0.7704,
+          "tp": 250,
+          "fp": 149,
+          "tn": 851,
+          "fn": 0
+        },
+        {
+          "threshold": 0.7,
+          "precision": 0.7716,
+          "recall": 1,
+          "f1_score": 0.8711,
+          "tp": 250,
+          "fp": 74,
+          "tn": 926,
+          "fn": 0
+        },
+        {
+          "threshold": 0.75,
+          "precision": 0.8143,
+          "recall": 1,
+          "f1_score": 0.8977,
+          "tp": 250,
+          "fp": 57,
+          "tn": 943,
+          "fn": 0
+        }
+      ]
+    },
+    "hard": {
+      "setting": "hard",
+      "validationQueries": 37,
+      "testQueries": 38,
+      "fullQueries": 250,
+      "simplexEvaluated": 231,
+      "tunedWeights3Factor": {
+        "visual": 0.5,
+        "textual": 0.35,
+        "attribute": 0.15
+      },
+      "validationTunedMetrics": {
+        "mrr": 0.9662,
+        "nQueries": 37,
+        "recallAt1": 94.59,
+        "precisionAt1": 94.59,
+        "recallAt3": 97.3,
+        "precisionAt3": 32.43,
+        "recallAt5": 100,
+        "precisionAt5": 20,
+        "recallAt10": 100,
+        "precisionAt10": 10
+      },
+      "test": {
+        "Visual only (RGB/Spatial)": {
+          "mrr": 0.7728,
+          "nQueries": 38,
+          "recallAt1": 68.42,
+          "precisionAt1": 68.42,
+          "recallAt3": 81.58,
+          "precisionAt3": 27.19,
+          "recallAt5": 89.47,
+          "precisionAt5": 17.89,
+          "recallAt10": 94.74,
+          "precisionAt10": 9.47
+        },
+        "Text only (TF-IDF)": {
+          "mrr": 0.7632,
+          "nQueries": 38,
+          "recallAt1": 55.26,
+          "precisionAt1": 55.26,
+          "recallAt3": 100,
+          "precisionAt3": 33.33,
+          "recallAt5": 100,
+          "precisionAt5": 20,
+          "recallAt10": 100,
+          "precisionAt10": 10
+        },
+        "Attributes only": {
+          "mrr": 0.7632,
+          "nQueries": 38,
+          "recallAt1": 55.26,
+          "precisionAt1": 55.26,
+          "recallAt3": 100,
+          "precisionAt3": 33.33,
+          "recallAt5": 100,
+          "precisionAt5": 20,
+          "recallAt10": 100,
+          "precisionAt10": 10
+        },
+        "Visual + Text": {
+          "mrr": 0.9868,
+          "nQueries": 38,
+          "recallAt1": 97.37,
+          "precisionAt1": 97.37,
+          "recallAt3": 100,
+          "precisionAt3": 33.33,
+          "recallAt5": 100,
+          "precisionAt5": 20,
+          "recallAt10": 100,
+          "precisionAt10": 10
+        },
+        "Multimodal (initial 0.40/0.25/0.10)": {
+          "mrr": 0.9868,
+          "nQueries": 38,
+          "recallAt1": 97.37,
+          "precisionAt1": 97.37,
+          "recallAt3": 100,
+          "precisionAt3": 33.33,
+          "recallAt5": 100,
+          "precisionAt5": 20,
+          "recallAt10": 100,
+          "precisionAt10": 10
+        },
+        "Multimodal (tuned on validation)": {
+          "mrr": 0.9868,
+          "nQueries": 38,
+          "recallAt1": 97.37,
+          "precisionAt1": 97.37,
+          "recallAt3": 100,
+          "precisionAt3": 33.33,
+          "recallAt5": 100,
+          "precisionAt5": 20,
+          "recallAt10": 100,
+          "precisionAt10": 10
+        }
+      },
+      "fullGallery250": {
+        "Visual only (RGB/Spatial)": {
+          "mrr": 0.547,
+          "nQueries": 250,
+          "recallAt1": 42,
+          "precisionAt1": 42,
+          "recallAt3": 62,
+          "precisionAt3": 20.67,
+          "recallAt5": 70.8,
+          "precisionAt5": 14.16,
+          "recallAt10": 81.6,
+          "precisionAt10": 8.16
+        },
+        "Text only (TF-IDF)": {
+          "mrr": 0.276,
+          "nQueries": 250,
+          "recallAt1": 9.6,
+          "precisionAt1": 9.6,
+          "recallAt3": 33.2,
+          "precisionAt3": 11.07,
+          "recallAt5": 56.4,
+          "precisionAt5": 11.28,
+          "recallAt10": 82.4,
+          "precisionAt10": 8.24
+        },
+        "Attributes only": {
+          "mrr": 0.276,
+          "nQueries": 250,
+          "recallAt1": 9.6,
+          "precisionAt1": 9.6,
+          "recallAt3": 33.2,
+          "precisionAt3": 11.07,
+          "recallAt5": 56.4,
+          "precisionAt5": 11.28,
+          "recallAt10": 82.4,
+          "precisionAt10": 8.24
+        },
+        "Visual + Text": {
+          "mrr": 0.8956,
+          "nQueries": 250,
+          "recallAt1": 82.8,
+          "precisionAt1": 82.8,
+          "recallAt3": 96,
+          "precisionAt3": 32,
+          "recallAt5": 98.4,
+          "precisionAt5": 19.68,
+          "recallAt10": 100,
+          "precisionAt10": 10
+        },
+        "Multimodal (initial 0.40/0.25/0.10)": {
+          "mrr": 0.8951,
+          "nQueries": 250,
+          "recallAt1": 82.8,
+          "precisionAt1": 82.8,
+          "recallAt3": 96,
+          "precisionAt3": 32,
+          "recallAt5": 98.4,
+          "precisionAt5": 19.68,
+          "recallAt10": 99.6,
+          "precisionAt10": 9.96
+        },
+        "Multimodal (tuned on validation)": {
+          "mrr": 0.8959,
+          "nQueries": 250,
+          "recallAt1": 82.8,
+          "precisionAt1": 82.8,
+          "recallAt3": 96,
+          "precisionAt3": 32,
+          "recallAt5": 98.8,
+          "precisionAt5": 19.76,
+          "recallAt10": 100,
+          "precisionAt10": 10
+        }
+      },
+      "thresholdSweep": [
+        {
+          "threshold": 0.45,
+          "precision": 0.3623,
+          "recall": 1,
+          "f1_score": 0.5319,
+          "tp": 250,
+          "fp": 440,
+          "tn": 560,
+          "fn": 0
+        },
+        {
+          "threshold": 0.5,
+          "precision": 0.4333,
+          "recall": 1,
+          "f1_score": 0.6046,
+          "tp": 250,
+          "fp": 327,
+          "tn": 673,
+          "fn": 0
+        },
+        {
+          "threshold": 0.55,
+          "precision": 0.463,
+          "recall": 1,
+          "f1_score": 0.6329,
+          "tp": 250,
+          "fp": 290,
+          "tn": 710,
+          "fn": 0
+        },
+        {
+          "threshold": 0.6,
+          "precision": 0.5165,
+          "recall": 1,
+          "f1_score": 0.6812,
+          "tp": 250,
+          "fp": 234,
+          "tn": 766,
+          "fn": 0
+        },
+        {
+          "threshold": 0.65,
+          "precision": 0.6313,
+          "recall": 1,
+          "f1_score": 0.774,
+          "tp": 250,
+          "fp": 146,
+          "tn": 854,
+          "fn": 0
+        },
+        {
+          "threshold": 0.7,
+          "precision": 0.7553,
+          "recall": 1,
+          "f1_score": 0.8606,
+          "tp": 250,
+          "fp": 81,
+          "tn": 919,
+          "fn": 0
+        },
+        {
+          "threshold": 0.75,
+          "precision": 0.8164,
+          "recall": 0.996,
+          "f1_score": 0.8973,
+          "tp": 249,
+          "fp": 56,
+          "tn": 944,
+          "fn": 1
+        }
+      ]
+    }
+  },
+  "samplePairs": [
+    {
+      "pairId": 1,
+      "groupId": "GRP_001",
+      "isGroundTruthMatch": true,
+      "category": "Other items",
+      "color": "Brown",
+      "lost": {
+        "itemId": "I001",
+        "description": "Brown Book",
+        "imageUrl": "/api/openimages/001.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "11c10d9d7a456822.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I251",
+        "description": "Brown Book",
+        "imageUrl": "/api/openimages/251.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "0360a161b456c353.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 99.8,
+        "textual": 100,
+        "attribute": 100,
+        "combined": 99.9
+      }
+    },
+    {
+      "pairId": 2,
+      "groupId": "GRP_002",
+      "isGroundTruthMatch": true,
+      "category": "Glasses / Sunglasses",
+      "color": "Green",
+      "lost": {
+        "itemId": "I002",
+        "description": "Green Glasses",
+        "imageUrl": "/api/openimages/002.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "698182dd474aa21e.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I252",
+        "description": "Green Glasses",
+        "imageUrl": "/api/openimages/252.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "23a87f441fbef58b.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 98.1,
+        "textual": 100,
+        "attribute": 100,
+        "combined": 99.1
+      }
+    },
+    {
+      "pairId": 3,
+      "groupId": "GRP_003",
+      "isGroundTruthMatch": true,
+      "category": "Water bottles",
+      "color": "Yellow",
+      "lost": {
+        "itemId": "I003",
+        "description": "Yellow Bottle",
+        "imageUrl": "/api/openimages/003.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "15b13736c4130494.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I253",
+        "description": "Yellow Bottle",
+        "imageUrl": "/api/openimages/253.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "051a95013a8ca693.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 99.3,
+        "textual": 100,
+        "attribute": 100,
+        "combined": 99.7
+      }
+    },
+    {
+      "pairId": 4,
+      "groupId": "GRP_008",
+      "isGroundTruthMatch": true,
+      "category": "Mobile phones",
+      "color": "Gray",
+      "lost": {
+        "itemId": "I008",
+        "description": "Gray Mobile phone",
+        "imageUrl": "/api/openimages/008.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "149a5bf3d8cc976b.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I258",
+        "description": "Gray Mobile phone",
+        "imageUrl": "/api/openimages/258.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "198b5e78282c48b7.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 99.5,
+        "textual": 100,
+        "attribute": 100,
+        "combined": 99.7
+      }
+    },
+    {
+      "pairId": 5,
+      "groupId": "GRP_013",
+      "isGroundTruthMatch": true,
+      "category": "Bags / Backpacks",
+      "color": "Blue",
+      "lost": {
+        "itemId": "I013",
+        "description": "Blue Handbag",
+        "imageUrl": "/api/openimages/013.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "19419e4596802201.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I263",
+        "description": "Blue Handbag",
+        "imageUrl": "/api/openimages/263.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "206983e330141abf.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 98.5,
+        "textual": 100,
+        "attribute": 100,
+        "combined": 99.3
+      }
+    },
+    {
+      "pairId": 6,
+      "groupId": "GRP_078",
+      "isGroundTruthMatch": true,
+      "category": "Watches",
+      "color": "Gray",
+      "lost": {
+        "itemId": "I078",
+        "description": "Gray Watch",
+        "imageUrl": "/api/openimages/078.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "06fc752c870a31fb.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I328",
+        "description": "Gray Watch",
+        "imageUrl": "/api/openimages/328.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "757d492ef9ba0392.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 99.5,
+        "textual": 100,
+        "attribute": 100,
+        "combined": 99.8
+      }
+    },
+    {
+      "pairId": 7,
+      "groupId": "GRP_079",
+      "isGroundTruthMatch": true,
+      "category": "Mobile phones",
+      "color": "Blue",
+      "lost": {
+        "itemId": "I079",
+        "description": "Blue Mobile phone",
+        "imageUrl": "/api/openimages/079.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "012161ba1f688d43.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I329",
+        "description": "Blue Mobile phone",
+        "imageUrl": "/api/openimages/329.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "10f5fb265ceb5359.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 98.7,
+        "textual": 100,
+        "attribute": 100,
+        "combined": 99.3
+      }
+    },
+    {
+      "pairId": 8,
+      "groupId": "GRP_080",
+      "isGroundTruthMatch": true,
+      "category": "Mobile phones",
+      "color": "Yellow",
+      "lost": {
+        "itemId": "I080",
+        "description": "Yellow Mobile phone",
+        "imageUrl": "/api/openimages/080.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "0403eebf8c0aac60.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I330",
+        "description": "Yellow Mobile phone",
+        "imageUrl": "/api/openimages/330.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "169f75db18615bf1.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 96.6,
+        "textual": 100,
+        "attribute": 100,
+        "combined": 98.3
+      }
+    },
+    {
+      "pairId": 9,
+      "groupId": "GRP_081",
+      "isGroundTruthMatch": true,
+      "category": "Other items",
+      "color": "Gray",
+      "lost": {
+        "itemId": "I081",
+        "description": "Gray Laptop",
+        "imageUrl": "/api/openimages/081.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "3fe67f409f9db441.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I331",
+        "description": "Gray Laptop",
+        "imageUrl": "/api/openimages/331.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "14882d65e1cfb6b3.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 99,
+        "textual": 100,
+        "attribute": 100,
+        "combined": 99.5
+      }
+    },
+    {
+      "pairId": 10,
+      "groupId": "GRP_082",
+      "isGroundTruthMatch": true,
+      "category": "Bags / Backpacks",
+      "color": "White",
+      "lost": {
+        "itemId": "I082",
+        "description": "White Handbag",
+        "imageUrl": "/api/openimages/082.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "0cf5634dafbf5ac6.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I332",
+        "description": "White Handbag",
+        "imageUrl": "/api/openimages/332.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "2edc0212721c4f22.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 99.8,
+        "textual": 100,
+        "attribute": 100,
+        "combined": 99.9
+      }
+    },
+    {
+      "pairId": 11,
+      "groupId": "GRP_083",
+      "isGroundTruthMatch": true,
+      "category": "Glasses / Sunglasses",
+      "color": "Brown",
+      "lost": {
+        "itemId": "I083",
+        "description": "Brown Sunglasses",
+        "imageUrl": "/api/openimages/083.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "0c80781925da831b.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I333",
+        "description": "Brown Sunglasses",
+        "imageUrl": "/api/openimages/333.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "169e92cc01e9e571.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 98.5,
+        "textual": 100,
+        "attribute": 100,
+        "combined": 99.3
+      }
+    },
+    {
+      "pairId": 12,
+      "groupId": "GRP_084",
+      "isGroundTruthMatch": true,
+      "category": "Glasses / Sunglasses",
+      "color": "Green",
+      "lost": {
+        "itemId": "I084",
+        "description": "Green Glasses",
+        "imageUrl": "/api/openimages/084.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "6fefc70d38f24ad0.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I334",
+        "description": "Green Glasses",
+        "imageUrl": "/api/openimages/334.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "1893009e751e6d21.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 97.9,
+        "textual": 100,
+        "attribute": 100,
+        "combined": 99
+      }
+    },
+    {
+      "pairId": 13,
+      "groupId": "GRP_085",
+      "isGroundTruthMatch": true,
+      "category": "Mobile phones",
+      "color": "Blue",
+      "lost": {
+        "itemId": "I085",
+        "description": "Blue Mobile phone",
+        "imageUrl": "/api/openimages/085.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "66771a4870c324f9.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I335",
+        "description": "Blue Mobile phone",
+        "imageUrl": "/api/openimages/335.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "17c496b766f8b5ef.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 99.4,
+        "textual": 100,
+        "attribute": 100,
+        "combined": 99.7
+      }
+    },
+    {
+      "pairId": 14,
+      "groupId": "GRP_086",
+      "isGroundTruthMatch": true,
+      "category": "Glasses / Sunglasses",
+      "color": "Brown",
+      "lost": {
+        "itemId": "I086",
+        "description": "Brown Glasses",
+        "imageUrl": "/api/openimages/086.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "4caa7f161916628e.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I336",
+        "description": "Brown Glasses",
+        "imageUrl": "/api/openimages/336.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "114ca6daff03c377.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 97.4,
+        "textual": 100,
+        "attribute": 100,
+        "combined": 98.7
+      }
+    },
+    {
+      "pairId": 15,
+      "groupId": "GRP_087",
+      "isGroundTruthMatch": true,
+      "category": "Other items",
+      "color": "Yellow",
+      "lost": {
+        "itemId": "I087",
+        "description": "Yellow Laptop",
+        "imageUrl": "/api/openimages/087.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "4bd22ced20a97685.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I337",
+        "description": "Yellow Laptop",
+        "imageUrl": "/api/openimages/337.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "04b6da79fa910ec4.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 99.7,
+        "textual": 100,
+        "attribute": 100,
+        "combined": 99.9
+      }
+    },
+    {
+      "pairId": 16,
+      "groupId": "GRP_088",
+      "isGroundTruthMatch": true,
+      "category": "Water bottles",
+      "color": "White",
+      "lost": {
+        "itemId": "I088",
+        "description": "White Bottle",
+        "imageUrl": "/api/openimages/088.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "143a5dc54729bb20.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I338",
+        "description": "White Bottle",
+        "imageUrl": "/api/openimages/338.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "062d60896de0ce35.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 99.7,
+        "textual": 100,
+        "attribute": 100,
+        "combined": 99.8
+      }
+    },
+    {
+      "pairId": 17,
+      "groupId": "GRP_089",
+      "isGroundTruthMatch": true,
+      "category": "Other items",
+      "color": "Black",
+      "lost": {
+        "itemId": "I089",
+        "description": "Black Laptop",
+        "imageUrl": "/api/openimages/089.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "1a7816f8c49ed04f.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I339",
+        "description": "Black Laptop",
+        "imageUrl": "/api/openimages/339.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "0be7e90070cde378.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 99.6,
+        "textual": 100,
+        "attribute": 100,
+        "combined": 99.8
+      }
+    },
+    {
+      "pairId": 18,
+      "groupId": "GRP_090",
+      "isGroundTruthMatch": true,
+      "category": "Mobile phones",
+      "color": "Gray",
+      "lost": {
+        "itemId": "I090",
+        "description": "Gray Mobile phone",
+        "imageUrl": "/api/openimages/090.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "1f3915bdd8737cd8.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I340",
+        "description": "Gray Mobile phone",
+        "imageUrl": "/api/openimages/340.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "2dfb0cd7ac014fc1.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 99,
+        "textual": 100,
+        "attribute": 100,
+        "combined": 99.5
+      }
+    },
+    {
+      "pairId": 19,
+      "groupId": "GRP_001 vs GRP_071",
+      "isGroundTruthMatch": false,
+      "category": "Other items",
+      "color": "Brown vs Green",
+      "lost": {
+        "itemId": "I001",
+        "description": "Brown Book",
+        "imageUrl": "/api/openimages/001.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "11c10d9d7a456822.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I321",
+        "description": "Green Headphones",
+        "imageUrl": "/api/openimages/321.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "157267045406df82.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 73.7,
+        "textual": 8.5,
+        "attribute": 40,
+        "combined": 45.8
+      }
+    },
+    {
+      "pairId": 20,
+      "groupId": "GRP_001 vs GRP_074",
+      "isGroundTruthMatch": false,
+      "category": "Other items",
+      "color": "Brown vs Gray",
+      "lost": {
+        "itemId": "I001",
+        "description": "Brown Book",
+        "imageUrl": "/api/openimages/001.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "11c10d9d7a456822.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I324",
+        "description": "Gray Camera",
+        "imageUrl": "/api/openimages/324.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "02ca56a928857d93.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 80.4,
+        "textual": 9,
+        "attribute": 40,
+        "combined": 49.3
+      }
+    },
+    {
+      "pairId": 21,
+      "groupId": "GRP_001 vs GRP_118",
+      "isGroundTruthMatch": false,
+      "category": "Other items",
+      "color": "Brown vs Green",
+      "lost": {
+        "itemId": "I001",
+        "description": "Brown Book",
+        "imageUrl": "/api/openimages/001.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "11c10d9d7a456822.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I368",
+        "description": "Green Umbrella",
+        "imageUrl": "/api/openimages/368.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "2f7fde1527d592e5.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 86,
+        "textual": 9.4,
+        "attribute": 40,
+        "combined": 52.3
+      }
+    },
+    {
+      "pairId": 22,
+      "groupId": "GRP_001 vs GRP_058",
+      "isGroundTruthMatch": false,
+      "category": "Other items",
+      "color": "Brown vs Blue",
+      "lost": {
+        "itemId": "I001",
+        "description": "Brown Book",
+        "imageUrl": "/api/openimages/001.jpg",
+        "sourceDataset": "OpenImages-V7-test",
+        "originalImageId": "11c10d9d7a456822.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I308",
+        "description": "Blue Sunglasses",
+        "imageUrl": "/api/openimages/308.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "435d906eb2bbc878.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 77.2,
+        "textual": 1.2,
+        "attribute": 0,
+        "combined": 39.1
+      }
+    },
+    {
+      "pairId": 23,
+      "groupId": "GRP_002 vs GRP_231",
+      "isGroundTruthMatch": false,
+      "category": "Glasses / Sunglasses",
+      "color": "Green vs White",
+      "lost": {
+        "itemId": "I002",
+        "description": "Green Glasses",
+        "imageUrl": "/api/openimages/002.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "698182dd474aa21e.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I481",
+        "description": "White Handbag",
+        "imageUrl": "/api/openimages/481.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "1fb9783df691b0ad.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 83.4,
+        "textual": 1.3,
+        "attribute": 0,
+        "combined": 42.2
+      }
+    },
+    {
+      "pairId": 24,
+      "groupId": "GRP_002 vs GRP_180",
+      "isGroundTruthMatch": false,
+      "category": "Glasses / Sunglasses",
+      "color": "Green vs Green",
+      "lost": {
+        "itemId": "I002",
+        "description": "Green Glasses",
+        "imageUrl": "/api/openimages/002.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "698182dd474aa21e.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "found": {
+        "itemId": "I430",
+        "description": "Green Backpack",
+        "imageUrl": "/api/openimages/430.jpg",
+        "sourceDataset": "OpenImages-V7-validation",
+        "originalImageId": "44a1c33f790c5687.jpg",
+        "license": "CC BY 4.0 (Image-level CC BY 2.0)"
+      },
+      "scores": {
+        "visual": 88,
+        "textual": 32.9,
+        "attribute": 35,
+        "combined": 60.8
+      }
+    }
+  ]
+}

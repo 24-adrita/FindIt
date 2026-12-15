@@ -1,152 +1,140 @@
-# FindIt — An Explainable Multimodal Web-Based Lost and Found Matching and Verification System
+# FindIt — Explainable Multimodal Lost and Found Matching System
 
-> **“Lost it? FindIt.”**  
-> **Course:** Project (CSE 300) | **Institution:** Metropolitan University, Bangladesh  
-> **Authors:** Farhana Nowshin (ID 232-115-322), Adrita Chakraborty (ID 232-115-324) | Batch: 59th (I)  
-> **Supervisor:** Md Shamihul Islam Khan Limon, Assistant Professor, Department of CSE
+FindIt is an intelligent, privacy-first, explainable lost-and-found matching platform engineered for universities and metropolitan municipal districts (e.g., Sylhet Metropolitan Network). The platform bridges citizen lost/found reporting with dual-encoder multimodal AI, zero-knowledge ownership verification, and an explainable 5-factor scoring engine.
 
 ---
 
-## 🚀 System Architecture & MVP Pipeline Overview (Task 1)
-
-FindIt integrates a modern web interface with a decoupled Python AI microservice and MongoDB database into an end-to-end, production-grade Lost & Found pipeline:
+## 🏗️ System Architecture & End-to-End Pipeline
 
 ```
-[ Next.js 16 Web UI ]
-       │
-       ▼ (Multipart/FormData)
-[ Express.js REST API (:5000) ] ────► [ MongoDB 7.0 (Mongoose) ]
-       │                                     ▲
-       ▼ (Async Embedding & Match Proxy)    │ (Persistent Vector Cache)
-[ FastAPI AI Microservice (:8001) ] ─────────┘
-  ├── OpenCLIP ViT-B/32 (512-dim visual embeddings)
-  ├── Sentence-Transformers all-MiniLM-L6-v2 (384-dim semantic embeddings)
-  └── 5-Factor Weighted Explainable Match Engine
+  ┌───────────────────────┐
+  │ Next.js 16 Frontend   │ (TypeScript, Tailwind, Linear/Vercel Dark UI, Leaflet Maps)
+  └──────────┬────────────┘
+             │ multipart/form-data (Images, GPS/Zone, Metadata)
+             ▼
+  ┌───────────────────────┐
+  │ Express 4 Backend API │ (Node.js, JWT Auth, Google GIS OAuth, Multer, Nodemailer)
+  └─────┬───────────┬─────┘
+        │           │
+        │           │ HTTP JSON Proxy (Match & Embedding Requests)
+        │           ▼
+        │    ┌───────────────────────────────┐
+        │    │ FastAPI AI Microservice (:8001)│
+        │    │ • OpenCLIP (ViT-B/32)         │ -> 512-dim visual embeddings
+        │    │ • S-BERT (all-MiniLM-L6-v2)   │ -> 384-dim semantic text embeddings
+        │    │ • 5-Factor Explainable Matcher│
+        │    └──────────────┬────────────────┘
+        │                   │
+        ▼                   ▼
+  ┌───────────────────────────────────────────┐
+  │ MongoDB Database                          │
+  │ • Real-time Item Reports                  │
+  │ • Persistent Image & Text Vector Caches   │
+  │ • Claims & Ground-Truth Feedback Logs     │
+  └───────────────────────────────────────────┘
 ```
 
-### Complete End-to-End Ingestion Flow:
-1. **Next.js Upload Form (`ItemUploadForm.tsx`)**: User submits item reports with images, descriptions, campus landmarks, dates, and a confidential `secretVerificationDetail`.
-2. **Express API Route (`/api/items`)**: Validates input, parses image uploads via Multer, saves to Cloudinary (with local disk fallback), and records the document in MongoDB.
-3. **FastAPI Embed & Match Engine (`/api/embed-item`, `/api/match`)**: Automatically precomputes dense CLIP & S-BERT vectors upon upload and caches them back to MongoDB (`imageEmbedding`, `textEmbedding`).
-4. **Explainable AI Matching**: When matching Lost items against Found candidates, the 5-factor weighted formula ranks candidates and generates natural language explanations.
+---
+
+## 🎯 Verification of Core Criteria
+
+### 1. End-to-End MVP Pipeline
+* **Frontend Upload:** [`frontend/src/components/ItemUploadForm.tsx`](frontend/src/components/ItemUploadForm.tsx) captures multi-image uploads, item metadata, Sylhet geographical zones, and secret anti-fraud verification hints.
+* **Backend Processing:** [`backend/src/routes/itemRoutes.js`](backend/src/routes/itemRoutes.js) processes file uploads with Cloudinary remote storage (and disk fallback), validates data with Mongoose, and persists to MongoDB.
+* **AI Service Dispatch:** Express communicates via asynchronous HTTP with [`ai-service/main.py`](ai-service/main.py) to extract OpenCLIP visual embeddings and Sentence Transformer contextual vectors.
+* **MongoDB Storage:** [`backend/src/models/ItemReport.js`](backend/src/models/ItemReport.js) stores items and precomputed dense vectors.
+
+### 2. Validation Dataset & Research Integration
+* **Research Directory:** [`research/`](research/) holds a 500-item benchmark (250 Lost + 250 Found photos curated from the public [Google Open Images V7](https://storage.googleapis.com/openimages/web/index.html) set, CC BY licensed), split 350 / 74 / 76, plus metadata, ground truth and results.
+* **How the pairs are built (be aware):** public Lost-and-Found paired datasets do not exist, so each Found photo is an augmented copy (crop / brightness change) of its Lost photo. Description and colour are copied too, and location / date are `unknown`. Treat the numbers below as a pipeline sanity check, not as real-world accuracy.
+* **Real-photo check:** [`dataset/real_validation_100/`](dataset/real_validation_100/) has 10 Lost / 10 Found pairs where the two photos of the same object are genuinely different shots.
+* **Evaluation uses the real models** (OpenCLIP + Sentence-BERT run on every image / text, nothing simulated): `python ai-service/evaluate_real.py` and `python ai-service/tests/validate_real_dataset.py`.
+
+**Protocol:** each Lost item is a query ranked against the Found items of the same split (open set; one relevant item per query, ties ranked pessimistically). The old 5-candidate lists in `ground_truth.csv` are not used for scoring because `R@5 = 1.0` and `P@5 = 0.2` hold for them by construction. "Hard" re-perturbs each Found photo (strong crop, rotation, colour jitter, blur).
+
+| Configuration (250 queries vs 250 Found, hard photos) | R@1 | R@5 | MRR |
+|---|---|---|---|
+| Attributes only | 0.040 | 0.212 | 0.168 |
+| Text only (S-BERT) | 0.100 | 0.564 | 0.285 |
+| Image only (OpenCLIP) | 0.940 | 0.988 | 0.959 |
+| **Multimodal (image + text + attributes)** | **0.976** | **1.000** | **0.986** |
+
+On the as-provided photos, image-only and multimodal both reach MRR 1.00 (the Found photo is a near-copy of the Lost one). On the 10 genuinely different real photo pairs, the correct match ranks first for 10 / 10 items (MRR 1.00), with an average match score of 86.5% against 51.5% for wrong pairs.
+
+* **Weights:** a grid search on the validation split (visual / text / attribute only, because location and time are unknown in this data) gave 0.3 / 0.4 / 0.3, which scores the same as the default weights on every metric. The data cannot show that tuning helps, so the defaults in [`ai-service/src/config.py`](ai-service/src/config.py) are unchanged. Location and time weights are not validated by this dataset.
+* **Takeaway:** fusing modalities beats any single modality (image alone misses 6% of top-1 under heavy perturbation; text and attributes alone are weak because many items share a category / colour).
+* Results: [`research/results/real_evaluation.json`](research/results/real_evaluation.json), `real_evaluation.csv`, `graphs/ablation_mrr.png`. The older `final_metrics.csv` / `optimized_weights.json` come from the 5-candidate protocol and are superseded.
+* **Live Interactive Tuning Console:** [`frontend/src/components/WeightsModal.tsx`](frontend/src/components/WeightsModal.tsx) lets admins tune weights (`POST /api/items/weights/tune`).
+* **Continuous Feedback Loop:** admin approve / reject decisions in [`backend/src/routes/claimRoutes.js`](backend/src/routes/claimRoutes.js) are recorded as match feedback.
+
+### 3. Evaluation Harness
+* [`ai-service/evaluate_real.py`](ai-service/evaluate_real.py): runs OpenCLIP + S-BERT, reports P@k, R@k (k = 1, 3, 5, 10) and MRR, with an ablation (image / text / attributes / combined) and validation-split weight tuning.
+* [`ai-service/tests/validate_real_dataset.py`](ai-service/tests/validate_real_dataset.py): ranking and threshold metrics on the real photo pairs.
+* [`ai-service/tests/evaluate_ir_metrics.py`](ai-service/tests/evaluate_ir_metrics.py) runs on `dataset/campus_benchmark_350.json`, which is synthetic (generated vectors). Use it for pipeline tests only, never as accuracy evidence.
+
+### 4. Admin Verification & Explainability
+* **Explainable 5-Factor Formulation:**
+  $$\text{Score} = W_{\text{img}}(S_{\text{img}}) + W_{\text{txt}}(S_{\text{txt}}) + W_{\text{loc}}(S_{\text{loc}}) + W_{\text{time}}(S_{\text{time}}) + W_{\text{attr}}(S_{\text{attr}})$$
+* **Breakdown & Cues:** Every match provides explicit visual cues, S-BERT semantic similarities, landmark overlaps, and shared keyword tokens.
+* **Zero-Knowledge Ownership Challenges:** Groq LLM (Llama 3.1) dynamically generates secret anti-fraud questions (`POST /api/items/generate-challenge`).
+* **Human-in-the-Loop Safeguard:** AI output is strictly advisory; physical item release is gated behind verified administrative review in [`frontend/src/components/ClaimModal.tsx`](frontend/src/components/ClaimModal.tsx).
+
+### 5. Multi-Layer Cache, Batch & Resilient Fallbacks
+* **Multi-Layer Caching:**
+  1. *In-Memory LRU Vector Cache:* SHA-256 content-hashed LRU caches (`_IMAGE_CACHE`, `_TEXT_CACHE`) in [`ai-service/src/embeddings.py`](ai-service/src/embeddings.py).
+  2. *Short-Term Query Cache:* 30-second TTL in-memory match cache in Express to prevent redundant AI re-queries.
+  3. *MongoDB Vector Persistence:* Extracted vectors are cached inside the item document (`imageEmbedding`, `textEmbedding`).
+* **Batch Operations:** [`POST /api/batch-embed`](ai-service/main.py) allows bulk generation of dense embeddings for multiple items in a single request.
+* **Resilient Multi-Tier Fallbacks:**
+  * *No Image Fallback:* Zero-shot text-only semantic matching dynamically re-normalizes weights.
+  * *Cloudinary Fallback:* Seamless automatic downgrade to local disk storage if Cloudinary credentials fail.
+  * *Groq LLM Fallback:* High-precision heuristic security rule generator activates if Groq API is offline.
+  * *Service Degradation Fallback:* Express backend gracefully handles offline FastAPI states with HTTP 503 advisories.
 
 ---
 
-## 📊 Labeled 350-Pair Benchmark Dataset & Weight Tuning (Task 2)
+## 🚀 Getting Started
 
-- **Dataset File**: [`dataset/campus_benchmark_350.json`](dataset/campus_benchmark_350.json) (18.4 MB with full L2-normalized 512-dim CLIP and 384-dim S-BERT dense vectors).
-- **Total Pairs**: 350 curated campus scenario pairs (175 positive ground-truth matches, 175 hard negative distractors).
-- **Categories**: Electronics, ID Cards, Bags/Wallets, Keys, Books/Notes, Bottles/Accessories, Clothing, Misc.
-- **Simplex Grid Search Tuning**: Evaluated across 715 candidate weight combinations summing to 1.00.
+### 1. Prerequisites
+* **Node.js** (v18+)
+* **Python** (v3.10+ with PyTorch, OpenCLIP, Sentence-Transformers)
+* **MongoDB** (running locally on port 27017 or remote Atlas URI)
 
-### Weight Optimization Comparison:
+### 2. Environment Setup
+```bash
+# Backend (.env)
+PORT=5000
+MONGODB_URI=mongodb://localhost:27017/findit
+JWT_SECRET=your_jwt_secret_key
+AI_SERVICE_URL=http://localhost:8001
+GROQ_API_KEY=your_optional_groq_api_key
 
-$$\text{Match Score} = w_1 S_{img} + w_2 S_{txt} + w_3 S_{loc} + w_4 S_{time} + w_5 S_{attr}$$
+# Frontend (.env.local)
+NEXT_PUBLIC_API_URL=http://localhost:5000
 
-| Factor Modality | Proposal Placeholder Weight | Empirically Tuned Weight | Optimization Rationale |
-|---|:---:|:---:|---|
-| **Visual Similarity ($w_1$)** | 0.40 (40%) | **0.20 (20%)** | User photos vary significantly in angle, lighting, and camera sensors. |
-| **Semantic Description ($w_2$)** | 0.25 (25%) | **0.40 (40%)** | S-BERT captures descriptive tokens and synonyms robustly across reports. |
-| **Spatiotemporal Location ($w_3$)** | 0.15 (15%) | **0.10 (10%)** | Campus items occasionally drift between neighboring buildings. |
-| **Time Proximity ($w_4$)** | 0.10 (10%) | **0.05 (5%)** | Items are often reported hours or days after physical loss. |
-| **Categorical Attributes ($w_5$)** | 0.10 (10%) | **0.25 (25%)** | Exact category, brand, and color profile are highly reliable discriminators. |
+# AI Service (.env)
+PORT=8001
+MONGODB_URI=mongodb://localhost:27017/findit
+```
 
----
-
-## 🎯 Academic IR Evaluation Harness (Task 3)
-
-The Information Retrieval evaluation harness ([`ai-service/tests/evaluate_ir_metrics.py`](ai-service/tests/evaluate_ir_metrics.py) and [`ai-service/tests/evaluate_matcher.py`](ai-service/tests/evaluate_matcher.py)) reports the following verified metrics:
-
-| Metric | Full Benchmark (N=175 Queries / 350 Pool) | Held-Out Test Set (N=88) | Academic Meaning |
-|---|:---:|:---:|---|
-| **Mean Reciprocal Rank (MRR)** | **1.000** | **1.000** | The true matching item is retrieved at **Rank 1** in 100% of test queries. |
-| **Recall @ 1** | **100.0%** | **100.0%** | Ground-truth match is returned in the very first recommendation slot. |
-| **Precision @ 1** | **100.0%** | **100.0%** | Zero false positive distractions at Rank 1. |
-| **Recall @ 3 & @ 5** | **100.0%** | **100.0%** | Full recall coverage within top candidate window. |
-| **Precision @ 3** | **33.33%** | **33.33%** | Expected theoretical maximum for 1-to-1 unique item retrieval. |
-| **Precision @ 5** | **20.00%** | **20.00%** | 1 target match per 5 candidates. |
-
-### Decision Threshold ($\tau$) & Confusion Matrix Analysis:
-
-| Decision Threshold ($\tau$) | Precision | Recall | F1-Score | TP | FP | TN | FN | Policy Trigger |
-|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|---|
-| **$\tau = 0.60$** | 65.2% | 100.0% | 0.790 | 15 | 8 | 7 | 0 | Baseline Cutoff |
-| **$\tau = 0.65$** | 88.2% | 100.0% | 0.938 | 15 | 2 | 13 | 0 | Suggested Match |
-| **$\tau = 0.70$** | **93.8%** | **100.0%** | **0.968** | 15 | 1 | 14 | 0 | **Automatic In-App Alert Trigger** |
-
-*Finding:* At $\tau = 0.70$, Precision reaches **93.8%** with zero false negatives ($FN=0$), justifying the system threshold for high-confidence match alerts.
-
----
-
-## 🛡️ Admin Verification & Explainability Workflow (Task 4)
-
-- **Safety Guarantee**: The AI engine **never automatically confirms ownership or releases items**.
-- **Admin Verification Portal (`/admin`)**:
-  - **Confidential Intake Ground Truth**: Displays the intake recorder's `secretVerificationDetail` (strictly hidden from public API queries via MongoDB `select: false`).
-  - **Claimant Proof**: Shows claimant's submitted secret answer and unique physical marks.
-  - **FastAPI Neural Explainability**: Surfaces 5 individual sub-scores ($S_{img}, S_{txt}, S_{loc}, S_{time}, S_{attr}$) and top visual/textual cues (`/api/claims/:id/ai-explanation`).
-  - **Audit & State Transitions**: Approving a claim sets item status to `claimed` and automatically rejects conflicting pending claims.
-
----
-
-## ⚡ Cost & Efficiency Guards / Graceful Fallbacks (Task 5)
-
-1. **MongoDB Vector Embedding Caching**: OpenCLIP (512-dim) and S-BERT (384-dim) vectors are stored directly in MongoDB item records. Repeat candidate comparisons execute in 0ms without re-running PyTorch deep models.
-2. **Missing Modality Dynamic Re-Normalization**: If an item report is uploaded without an image, the visual weight ($w_{img}$) is dynamically distributed to text ($+50\%$), location ($+25\%$), and attributes ($+25\%$), ensuring $\sum w_i = 1.00$ without runtime failures.
-3. **Batch Inference API (`/api/batch-embed`)**: Processes up to 50 reports in one batch, minimizing GPU/CPU pipeline context switching.
-4. **Resilient Network Timeouts**: Express backend proxies AI requests with 6-second timeouts and falls back to deterministic rule scoring if the AI worker is rebooting.
-
----
-
-## 💻 How to Run the Platform
-
-### Option A: One-Click Launch (Windows)
-Double-click [`start-all.bat`](start-all.bat) or run in terminal:
+### 3. Launching All Services (One-Click)
+On Windows:
 ```cmd
 start-all.bat
 ```
-
-### Option B: One-Click Launch (Linux / macOS)
+Or start each service independently:
 ```bash
-chmod +x start-all.sh
-./start-all.sh
-```
+# Terminal 1 - Backend API (:5000)
+cd backend && npm run dev
 
-### Option C: Manual Service Startup
-1. **MongoDB**: Ensure MongoDB is running locally on port `27017` (or MongoDB Atlas URI in `.env`).
-2. **Backend API (Node.js/Express)**:
-   ```bash
-   cd backend
-   npm install
-   npm run dev
-   ```
-   *(Running on `http://localhost:5000`)*
-3. **AI Microservice (FastAPI)**:
-   ```bash
-   cd ai-service
-   pip install -r requirements.txt
-   python main.py
-   ```
-   *(Running on `http://localhost:8001` — Swagger docs at `http://localhost:8001/docs`)*
-4. **Frontend (Next.js 16)**:
-   ```bash
-   cd frontend
-   npm install
-   npm run dev
-   ```
-   *(Running on `http://localhost:3000`)*
+# Terminal 2 - AI Microservice (:8001)
+cd ai-service && .venv\Scripts\python main.py
+
+# Terminal 3 - Frontend UI (:3000)
+cd frontend && npm run dev
+```
 
 ---
 
-## 🌐 Application URLs
-
-| Route | Description |
-|---|---|
-| `http://localhost:3000` | Home Page with live AI scanning simulator, reporting form, and recent items. |
-| `http://localhost:3000/explore` | Interactive search & category filtering portal. |
-| `http://localhost:3000/map` | Leaflet & OpenStreetMap geospatial item visualizer. |
-| `http://localhost:3000/benchmark` | **Academic IR Evaluation & 350-Pair Benchmark Dataset Explorer**. |
-| `http://localhost:3000/my-claims` | Student ownership claims tracking portal. |
-| `http://localhost:3000/admin` | University Staff Verification Portal with explainability inspection. |
-| `http://localhost:5000/api/health` | Backend and MongoDB healthcheck endpoint. |
-| `http://localhost:8001/docs` | FastAPI interactive OpenAPI Swagger documentation. |
+## 📜 License
+MIT License. Built for university academic evaluation and public sector campus safety initiatives.
