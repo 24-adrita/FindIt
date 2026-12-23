@@ -12,7 +12,7 @@ export function resolveImageUrl(url?: string | null): string | null {
 
   // Rewrite legacy localhost/127.0.0.1 upload or dataset URLs to relative paths
   const localMatch = trimmed.match(
-    /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(\/(?:uploads|dataset_images)\/.*)$/i
+    /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(\/(?:uploads|dataset_images|images)\/.*)$/i
   );
   if (localMatch) {
     trimmed = localMatch[1];
@@ -25,8 +25,14 @@ export function resolveImageUrl(url?: string | null): string | null {
     }
     return trimmed;
   }
-  const cleanPath = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+  let cleanPath = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+  while (/^\/backend\/backend(\/|$)/i.test(cleanPath)) {
+    cleanPath = cleanPath.replace(/^\/backend/i, "");
+  }
   if (cleanPath.startsWith("/dataset_images") || cleanPath.startsWith("/images/")) {
+    return cleanPath;
+  }
+  if (cleanPath.startsWith("/backend/") || (API_BASE && cleanPath.startsWith(`${API_BASE}/`))) {
     return cleanPath;
   }
   return `${API_BASE}${cleanPath}`;
