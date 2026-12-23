@@ -1,0 +1,25 @@
+setting,configuration,MRR,n_queries,R@1,P@1,R@3,P@3,R@5,P@5,R@10,P@10
+as_provided,Image only (OpenCLIP),1.0,38,1.0,1.0,1.0,0.3333,1.0,0.2,1.0,0.1
+as_provided,Text only (S-BERT),0.7632,38,0.5526,0.5526,1.0,0.3333,1.0,0.2,1.0,0.1
+as_provided,Attributes only,0.5526,38,0.2368,0.2368,0.8947,0.2982,1.0,0.2,1.0,0.1
+as_provided,Image + Text,1.0,38,1.0,1.0,1.0,0.3333,1.0,0.2,1.0,0.1
+as_provided,Multimodal (initial weights),1.0,38,1.0,1.0,1.0,0.3333,1.0,0.2,1.0,0.1
+as_provided,Multimodal (tuned on validation),1.0,38,1.0,1.0,1.0,0.3333,1.0,0.2,1.0,0.1
+as_provided_full250,Image only (OpenCLIP),1.0,250,1.0,1.0,1.0,0.3333,1.0,0.2,1.0,0.1
+as_provided_full250,Text only (S-BERT),0.2853,250,0.1,0.1,0.36,0.12,0.564,0.1128,0.84,0.084
+as_provided_full250,Attributes only,0.168,250,0.04,0.04,0.128,0.0427,0.212,0.0424,0.624,0.0624
+as_provided_full250,Image + Text,1.0,250,1.0,1.0,1.0,0.3333,1.0,0.2,1.0,0.1
+as_provided_full250,Multimodal (initial weights),1.0,250,1.0,1.0,1.0,0.3333,1.0,0.2,1.0,0.1
+as_provided_full250,Multimodal (tuned on validation),1.0,250,1.0,1.0,1.0,0.3333,1.0,0.2,1.0,0.1
+hard,Image only (OpenCLIP),0.9825,38,0.9737,0.9737,1.0,0.3333,1.0,0.2,1.0,0.1
+hard,Text only (S-BERT),0.7632,38,0.5526,0.5526,1.0,0.3333,1.0,0.2,1.0,0.1
+hard,Attributes only,0.5526,38,0.2368,0.2368,0.8947,0.2982,1.0,0.2,1.0,0.1
+hard,Image + Text,1.0,38,1.0,1.0,1.0,0.3333,1.0,0.2,1.0,0.1
+hard,Multimodal (initial weights),1.0,38,1.0,1.0,1.0,0.3333,1.0,0.2,1.0,0.1
+hard,Multimodal (tuned on validation),1.0,38,1.0,1.0,1.0,0.3333,1.0,0.2,1.0,0.1
+hard_full250,Image only (OpenCLIP),0.9595,250,0.94,0.94,0.984,0.328,0.988,0.1976,0.988,0.0988
+hard_full250,Text only (S-BERT),0.2853,250,0.1,0.1,0.36,0.12,0.564,0.1128,0.84,0.084
+hard_full250,Attributes only,0.168,250,0.04,0.04,0.128,0.0427,0.212,0.0424,0.624,0.0624
+hard_full250,Image + Text,0.9861,250,0.976,0.976,0.996,0.332,1.0,0.2,1.0,0.1
+hard_full250,Multimodal (initial weights),0.9861,250,0.976,0.976,0.996,0.332,1.0,0.2,1.0,0.1
+hard_full250,Multimodal (tuned on validation),0.9861,250,0.976,0.976,0.996,0.332,1.0,0.2,1.0,0.1

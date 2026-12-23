@@ -1,99 +1,98 @@
 "use client";
 
 import React from "react";
+import { Lock, Cpu, UserCheck } from "lucide-react";
 import Link from "next/link";
-import { Lock, Cpu, UserCheck, ArrowRight } from "lucide-react";
 
 export default function AdminPreview() {
   return (
-    <section id="admin-preview" className="w-full max-w-6xl mx-auto py-4">
-      <div className="rounded-2xl bg-[#161B18] text-[#F3F4EF] p-6 sm:p-10 border border-[#252E27]">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-7 space-y-5">
-            <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#45B58A]">
-                Security &amp; Governance
-              </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F3F4EF]">
-                Explainable AI with strict human oversight
-              </h2>
-              <p className="text-sm text-[#9AA49C] leading-relaxed">
-                Automated item release carries risk of false claims. FindIt computes multimodal similarity scores and structured explanations, while administrators retain final authorization over physical handover.
-              </p>
-            </div>
+    <section id="admin-preview" className="w-full max-w-6xl mx-auto pt-2 pb-6">
+      <div className="rounded-2xl bg-white text-[#202722] p-8 sm:p-10 border border-[#E8E6DF] shadow-xs">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[12px] font-medium bg-[#E4F5E4] text-[#002115] mb-4">
+          <Lock className="w-3.5 h-3.5 text-[#245B45]" />
+          <span>Staff Verification</span>
+        </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="p-4 rounded-xl bg-[#101311] border border-[#252E27] space-y-1.5">
-                <div className="flex items-center gap-2 text-[#45B58A] font-semibold text-sm">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-4">
+            <h2 className="font-headline text-[28px] sm:text-[32px] leading-tight font-semibold text-[#202722]">
+              Smart Matching with <span className="italic text-[#245B45]">Staff Verification</span>
+            </h2>
+            <p className="font-body text-[15px] text-[#58605B] leading-relaxed">
+              Automated match scores only highlight likely candidates. Before any item is handed over, reviewing staff verify private proof details directly with the owner.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              <div className="p-4 rounded-xl bg-[#F7F6F2] border border-[#E8E6DF]">
+                <div className="flex items-center gap-2 text-[#245B45] font-semibold text-[14px] mb-1">
                   <Cpu className="w-4 h-4" />
-                  Multimodal AI Agent
+                  <span>Smart Matching</span>
                 </div>
-                <p className="text-xs text-[#9AA49C] leading-relaxed">
-                  Computes OpenCLIP visual vectors, Sentence Transformer text similarity, location proximity, and time decay to rank candidate pairs.
+                <p className="text-[12px] text-[#58605B] leading-relaxed">
+                  Compares item photos, descriptions, nearby Sylhet areas, and timing to suggest the closest matches.
                 </p>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#101311] border border-[#252E27] space-y-1.5">
-                <div className="flex items-center gap-2 text-[#45B58A] font-semibold text-sm">
+              <div className="p-4 rounded-xl bg-[#F7F6F2] border border-[#E8E6DF]">
+                <div className="flex items-center gap-2 text-[#245B45] font-semibold text-[14px] mb-1">
                   <UserCheck className="w-4 h-4" />
-                  Admin Hand-off Verifier
+                  <span>Manual Review</span>
                 </div>
-                <p className="text-xs text-[#9AA49C] leading-relaxed">
-                  Inspects private verification answers, serial numbers, and credentials before authorizing release from the pickup desk.
+                <p className="text-[12px] text-[#58605B] leading-relaxed">
+                  Staff review private verification answers and authorize safe pickup once ownership is confirmed.
                 </p>
               </div>
             </div>
 
-            <div>
+            <div className="pt-2">
               <Link
                 href="/admin"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#45B58A] hover:bg-[#4EC497] text-[#0D120F] font-semibold text-xs transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#245B45] hover:bg-[#202722] text-white font-medium text-[13px] transition"
               >
                 <Lock className="w-3.5 h-3.5" />
-                Open Admin Verification Portal
-                <ArrowRight className="w-3.5 h-3.5" />
+                <span>Open Admin Verification Portal &rarr;</span>
               </Link>
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-[#101311] rounded-xl p-5 border border-[#252E27]">
-            <p className="text-[11px] font-mono uppercase tracking-wider text-[#6D7870] mb-4">
-              Verification Workflow
-            </p>
+          <div className="lg:col-span-5 bg-[#F7F6F2] rounded-xl p-5 border border-[#E8E6DF]">
+            <span className="text-[11px] uppercase text-[#58605B] block mb-3 font-semibold tracking-wider">
+              How Verification Works
+            </span>
 
-            <div className="divide-y divide-[#222A24] text-xs">
-              <div className="flex items-start gap-3 pb-3.5">
-                <span className="font-mono text-xs font-semibold text-[#45B58A] pt-0.5 tabular-nums">
-                  01
+            <div className="space-y-3 text-[12px]">
+              <div className="flex items-start gap-3 p-3 rounded-xl bg-white border border-[#E8E6DF]">
+                <span className="w-5 h-5 rounded-full bg-[#E4F5E4] text-[#002115] flex items-center justify-center font-semibold text-[11px] shrink-0">
+                  1
                 </span>
                 <div>
-                  <p className="font-semibold text-[#F3F4EF]">Multimodal Intake</p>
-                  <p className="text-[#9AA49C] text-[11px] mt-0.5">
-                    Citizens submit lost or found reports with photos and location across Sylhet hubs.
+                  <span className="font-semibold text-[#202722]">Item Reported</span>
+                  <p className="text-[#58605B] text-[12px]">
+                    Member posts lost or found item with photos and area in Sylhet.
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3 py-3.5">
-                <span className="font-mono text-xs font-semibold text-[#45B58A] pt-0.5 tabular-nums">
-                  02
+              <div className="flex items-start gap-3 p-3 rounded-xl bg-white border border-[#E8E6DF]">
+                <span className="w-5 h-5 rounded-full bg-[#E4F5E4] text-[#002115] flex items-center justify-center font-semibold text-[11px] shrink-0">
+                  2
                 </span>
                 <div>
-                  <p className="font-semibold text-[#F3F4EF]">5-Weight Fusion Scoring</p>
-                  <p className="text-[#9AA49C] text-[11px] mt-0.5 font-mono">
-                    0.40(Img) + 0.25(Txt) + 0.15(Loc) + 0.10(Time) + 0.10(Attr)
+                  <span className="font-semibold text-[#202722]">Similarity Scoring</span>
+                  <p className="text-[#58605B] text-[12px]">
+                    0.20 Photo + 0.30 Text + 0.15 Area + 0.15 Time + 0.20 Details.
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3 pt-3.5">
-                <span className="font-mono text-xs font-semibold text-[#45B58A] pt-0.5 tabular-nums">
-                  03
+              <div className="flex items-start gap-3 p-3 rounded-xl bg-[#E4F5E4]/45 border border-[#245B45]/25">
+                <span className="w-5 h-5 rounded-full bg-[#245B45] text-white flex items-center justify-center font-semibold text-[11px] shrink-0">
+                  3
                 </span>
                 <div>
-                  <p className="font-semibold text-[#45B58A]">Admin Gatekeeper Review</p>
-                  <p className="text-[#9AA49C] text-[11px] mt-0.5">
-                    Staff compares private ownership answers and authorizes collection slip release.
+                  <span className="font-semibold text-[#245B45]">Staff Approval</span>
+                  <p className="text-[#58605B] text-[12px]">
+                    Staff verify private details with the owner before handover.
                   </p>
                 </div>
               </div>

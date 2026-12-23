@@ -1,5 +1,0 @@
-{
-  "name": "FindIt — Explainable Multimodal Lost & Found System | Sylhet",
-  "description": "AI-powered multimodal lost and found matching and verification system for Sylhet Metropolitan Area. Uses OpenCLIP visual embeddings, Sentence Transformers, and spatiotemporal matching with human-in-the-loop admin verification.",
-  "requestFramePermissions": []
-}

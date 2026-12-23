@@ -52,7 +52,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const profile = await fetchCurrentUser(storedToken);
         setUser(profile);
         setToken(storedToken);
-      } catch {
+      } catch (err) {
+        console.warn("Stored auth token was invalid or expired. Clearing session.", err);
         localStorage.removeItem(TOKEN_KEY);
         setUser(null);
         setToken(null);

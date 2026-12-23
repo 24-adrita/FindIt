@@ -8,7 +8,75 @@
     "top1_accuracy": 100.0,
     "top3_accuracy": 100.0,
     "top5_accuracy": 100.0,
-    "mrr": 1.0
+    "mrr": 1.0,
+    "precision_at_1": 100.0,
+    "precision_at_3": 33.33,
+    "precision_at_5": 20.0,
+    "recall_at_1": 100.0,
+    "recall_at_3": 100.0,
+    "recall_at_5": 100.0
+  },
+  "ablation_5_factor": {
+    "Visual only (OpenCLIP)": {
+      "MRR": 0.92,
+      "n_queries": 10,
+      "R@1": 90.0,
+      "P@1": 90.0,
+      "R@3": 90.0,
+      "P@3": 30.0,
+      "R@5": 100.0,
+      "P@5": 20.0
+    },
+    "Text only (S-BERT)": {
+      "MRR": 1.0,
+      "n_queries": 10,
+      "R@1": 100.0,
+      "P@1": 100.0,
+      "R@3": 100.0,
+      "P@3": 33.33,
+      "R@5": 100.0,
+      "P@5": 20.0
+    },
+    "Location + Time only": {
+      "MRR": 0.3583,
+      "n_queries": 10,
+      "R@1": 10.0,
+      "P@1": 10.0,
+      "R@3": 30.0,
+      "P@3": 10.0,
+      "R@5": 100.0,
+      "P@5": 20.0
+    },
+    "Attributes only": {
+      "MRR": 0.95,
+      "n_queries": 10,
+      "R@1": 90.0,
+      "P@1": 90.0,
+      "R@3": 100.0,
+      "P@3": 33.33,
+      "R@5": 100.0,
+      "P@5": 20.0
+    },
+    "Visual + Text": {
+      "MRR": 1.0,
+      "n_queries": 10,
+      "R@1": 100.0,
+      "P@1": 100.0,
+      "R@3": 100.0,
+      "P@3": 33.33,
+      "R@5": 100.0,
+      "P@5": 20.0
+    },
+    "5-Factor Weighted Multimodal": {
+      "MRR": 1.0,
+      "n_queries": 10,
+      "R@1": 100.0,
+      "P@1": 100.0,
+      "R@3": 100.0,
+      "P@3": 33.33,
+      "R@5": 100.0,
+      "P@5": 20.0
+    }
   },
   "classification_metrics": {
     "decision_threshold": 65.0,
@@ -22,10 +90,72 @@
       "fn": 0
     }
   },
+  "threshold_sensitivity": [
+    {
+      "threshold": 0.45,
+      "precision": 0.1099,
+      "recall": 1.0,
+      "f1_score": 0.198,
+      "tp": 10,
+      "fp": 81,
+      "tn": 9,
+      "fn": 0
+    },
+    {
+      "threshold": 0.5,
+      "precision": 0.1754,
+      "recall": 1.0,
+      "f1_score": 0.2985,
+      "tp": 10,
+      "fp": 47,
+      "tn": 43,
+      "fn": 0
+    },
+    {
+      "threshold": 0.55,
+      "precision": 0.2703,
+      "recall": 1.0,
+      "f1_score": 0.4255,
+      "tp": 10,
+      "fp": 27,
+      "tn": 63,
+      "fn": 0
+    },
+    {
+      "threshold": 0.6,
+      "precision": 0.625,
+      "recall": 1.0,
+      "f1_score": 0.7692,
+      "tp": 10,
+      "fp": 6,
+      "tn": 84,
+      "fn": 0
+    },
+    {
+      "threshold": 0.65,
+      "precision": 0.8333,
+      "recall": 1.0,
+      "f1_score": 0.9091,
+      "tp": 10,
+      "fp": 2,
+      "tn": 88,
+      "fn": 0
+    },
+    {
+      "threshold": 0.7,
+      "precision": 0.9091,
+      "recall": 1.0,
+      "f1_score": 0.9524,
+      "tp": 10,
+      "fp": 1,
+      "tn": 89,
+      "fn": 0
+    }
+  ],
   "score_distribution": {
-    "mean_positive_score": 86.54,
+    "mean_positive_score": 86.64,
     "mean_negative_score": 51.5,
-    "separation_margin": 35.04
+    "separation_margin": 35.14
   },
   "weights_used": {
     "visual": 0.2,
@@ -38,8 +168,13 @@
     {
       "lost_id": "L001",
       "lost_title": "Black Smartphone",
+      "lost_desc": "A black smartphone with a matte back cover and a small scratch near the camera lens.",
+      "lost_img": "/dataset_images/item_01_lost.jpg",
       "found_id": "F001",
       "found_title": "Found Black Smartphone",
+      "found_desc": "Found a black Samsung smartphone near the campus corridor.",
+      "found_img": "/dataset_images/item_01_found.jpg",
+      "brand": "Samsung",
       "is_ground_truth": true,
       "category": "Electronics",
       "sub_scores": {
@@ -54,66 +189,191 @@
     {
       "lost_id": "L002",
       "lost_title": "Blue Water Bottle",
+      "lost_desc": "A blue stainless steel water bottle with a silver cap and a small dent at the bottom.",
+      "lost_img": "/dataset_images/item_02_lost.jpg",
       "found_id": "F002",
       "found_title": "Found Blue Water Bottle",
+      "found_desc": "Found a blue stainless steel water bottle near the campus corridor.",
+      "found_img": "/dataset_images/item_02_found.jpg",
+      "brand": "None",
       "is_ground_truth": true,
       "category": "Accessories",
       "sub_scores": {
         "visual": 78.9,
-        "textual": 76.8,
+        "textual": 77.0,
         "location": 97.0,
         "time": 95.6,
         "attribute": 90.0
       },
-      "combined_score": 85.7
+      "combined_score": 85.8
     },
     {
       "lost_id": "L003",
       "lost_title": "Gray Backpack",
+      "lost_desc": "A gray backpack featuring two front zip pockets and black zipper pulls.",
+      "lost_img": "/dataset_images/item_03_lost.jpg",
       "found_id": "F003",
       "found_title": "Found Gray Backpack",
+      "found_desc": "Found a gray fabric backpack near the campus corridor.",
+      "found_img": "/dataset_images/item_03_found.jpg",
+      "brand": "None",
       "is_ground_truth": true,
       "category": "Bags",
       "sub_scores": {
         "visual": 59.7,
-        "textual": 77.7,
+        "textual": 77.6,
         "location": 97.0,
         "time": 95.6,
         "attribute": 90.0
       },
-      "combined_score": 82.2
+      "combined_score": 82.1
     },
     {
       "lost_id": "L004",
       "lost_title": "Brown Leather Wallet",
+      "lost_desc": "A brown leather wallet containing card slots and a stitched outer border.",
+      "lost_img": "/dataset_images/item_04_lost.jpg",
       "found_id": "F004",
       "found_title": "Found Brown Leather Wallet",
+      "found_desc": "Found a brown leather wallet near the campus corridor.",
+      "found_img": "/dataset_images/item_04_found.jpg",
+      "brand": "None",
       "is_ground_truth": true,
       "category": "Accessories",
       "sub_scores": {
         "visual": 88.7,
-        "textual": 73.0,
+        "textual": 72.3,
         "location": 97.0,
         "time": 95.6,
         "attribute": 90.0
       },
-      "combined_score": 86.5
+      "combined_score": 86.3
     },
     {
       "lost_id": "L005",
       "lost_title": "Wireless Earbuds",
+      "lost_desc": "White wireless earbuds inside a matching charging case with a smooth finish.",
+      "lost_img": "/dataset_images/item_05_lost.jpg",
       "found_id": "F005",
       "found_title": "Found Wireless Earbuds",
+      "found_desc": "Found white wireless earbuds near the campus corridor.",
+      "found_img": "/dataset_images/item_05_found.jpg",
+      "brand": "JBL",
       "is_ground_truth": true,
       "category": "Electronics",
       "sub_scores": {
         "visual": 66.2,
-        "textual": 74.2,
+        "textual": 75.3,
         "location": 97.0,
         "time": 95.6,
         "attribute": 100.0
       },
-      "combined_score": 84.4
+      "combined_score": 84.7
+    },
+    {
+      "lost_id": "L006",
+      "lost_title": "Scientific Calculator",
+      "lost_desc": "A black scientific calculator with a protective sliding hard case.",
+      "lost_img": "/dataset_images/item_06_lost.jpg",
+      "found_id": "F006",
+      "found_title": "Found Scientific Calculator",
+      "found_desc": "Found a black scientific calculator near the campus corridor.",
+      "found_img": "/dataset_images/item_06_found.jpg",
+      "brand": "Casio",
+      "is_ground_truth": true,
+      "category": "Stationery",
+      "sub_scores": {
+        "visual": 85.0,
+        "textual": 77.4,
+        "location": 97.0,
+        "time": 95.6,
+        "attribute": 100.0
+      },
+      "combined_score": 89.1
+    },
+    {
+      "lost_id": "L007",
+      "lost_title": "Keyring with Keys",
+      "lost_desc": "A silver metal keyring holding three physical door keys and a small red tag.",
+      "lost_img": "/dataset_images/item_07_lost.jpg",
+      "found_id": "F007",
+      "found_title": "Found Keyring with Keys",
+      "found_desc": "Found a silver keyring with keys near the campus corridor.",
+      "found_img": "/dataset_images/item_07_found.jpg",
+      "brand": "None",
+      "is_ground_truth": true,
+      "category": "Accessories",
+      "sub_scores": {
+        "visual": 94.8,
+        "textual": 71.5,
+        "location": 97.0,
+        "time": 95.6,
+        "attribute": 90.0
+      },
+      "combined_score": 87.3
+    },
+    {
+      "lost_id": "L008",
+      "lost_title": "Black Umbrella",
+      "lost_desc": "A collapsible black travel umbrella with a curved plastic handle.",
+      "lost_img": "/dataset_images/item_08_lost.jpg",
+      "found_id": "F008",
+      "found_title": "Found Black Umbrella",
+      "found_desc": "Found a black travel umbrella near the campus corridor.",
+      "found_img": "/dataset_images/item_08_found.jpg",
+      "brand": "None",
+      "is_ground_truth": true,
+      "category": "Accessories",
+      "sub_scores": {
+        "visual": 64.9,
+        "textual": 75.5,
+        "location": 97.0,
+        "time": 95.6,
+        "attribute": 90.0
+      },
+      "combined_score": 82.5
+    },
+    {
+      "lost_id": "L009",
+      "lost_title": "ID Card Holder",
+      "lost_desc": "A blue fabric ID card lanyard holder with a transparent plastic window.",
+      "lost_img": "/dataset_images/item_09_lost.jpg",
+      "found_id": "F009",
+      "found_title": "Found ID Card Holder",
+      "found_desc": "Found a blue ID card holder near the campus corridor.",
+      "found_img": "/dataset_images/item_09_found.jpg",
+      "brand": "None",
+      "is_ground_truth": true,
+      "category": "Bags",
+      "sub_scores": {
+        "visual": 100.0,
+        "textual": 78.9,
+        "location": 97.0,
+        "time": 95.6,
+        "attribute": 90.0
+      },
+      "combined_score": 90.6
+    },
+    {
+      "lost_id": "L010",
+      "lost_title": "Silver Wristwatch",
+      "lost_desc": "A silver analog wristwatch with a metallic mesh strap and round dial.",
+      "lost_img": "/dataset_images/item_10_lost.jpg",
+      "found_id": "F010",
+      "found_title": "Found Silver Wristwatch",
+      "found_desc": "Found a silver analog wristwatch near the campus corridor.",
+      "found_img": "/dataset_images/item_10_found.jpg",
+      "brand": "Fastrack",
+      "is_ground_truth": true,
+      "category": "Accessories",
+      "sub_scores": {
+        "visual": 87.6,
+        "textual": 80.4,
+        "location": 97.0,
+        "time": 95.6,
+        "attribute": 100.0
+      },
+      "combined_score": 90.5
     }
   ]
 }

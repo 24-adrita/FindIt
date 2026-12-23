@@ -1,23 +1,53 @@
 "use client";
 
-import React, { useState } from "react";
-import {
-  X,
-  Lock,
-  Mail,
-  User,
-  Hash,
-  Phone,
-  AlertCircle,
-  CheckCircle2,
-  ShieldCheck,
-  MapPin,
-  ArrowRight,
-  ArrowLeft,
-  Eye,
-  EyeOff,
-} from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { X, AlertCircle, CheckCircle2, ChevronDown, ChevronUp } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+
+interface GoogleTokenResponse {
+  access_token?: string;
+  error?: string;
+  error_description?: string;
+}
+
+interface GoogleTokenClient {
+  requestAccessToken: (overrideConfig?: { prompt?: string }) => void;
+}
+
+declare global {
+  interface Window {
+    google?: {
+      accounts: {
+        oauth2: {
+          initTokenClient: (config: {
+            client_id: string;
+            scope: string;
+            callback: (response: GoogleTokenResponse) => void;
+            error_callback?: (error: { type?: string; message?: string }) => void;
+          }) => GoogleTokenClient;
+        };
+        id: {
+          initialize: (config: {
+            client_id: string;
+            callback: (response: { credential?: string }) => void;
+            auto_select?: boolean;
+            cancel_on_tap_outside?: boolean;
+          }) => void;
+          prompt: (
+            momentListener?: (notification: {
+              isNotDisplayed: () => boolean;
+              isSkippedMoment: () => boolean;
+              isDismissedMoment: () => boolean;
+              getDismissedReason: () => string;
+            }) => void
+          ) => void;
+          renderButton: (parent: HTMLElement, options: object) => void;
+          disableAutoSelect: () => void;
+        };
+      };
+    };
+  }
+}
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -25,53 +55,8 @@ interface AuthModalProps {
   defaultTab?: "login" | "register";
 }
 
-function GoogleSignInButton({
-  disabled,
-  isGoogleLoading,
-  onClick,
-}: {
-  disabled: boolean;
-  isGoogleLoading: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className="w-full py-2.5 px-4 bg-[#101311] hover:bg-[#1C231E] border border-[#252E27] hover:border-[#38473C] rounded-lg text-xs font-semibold text-[#F3F4EF] transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
-    >
-      {isGoogleLoading ? (
-        <>
-          <span className="w-3.5 h-3.5 border-2 border-[#45B58A]/30 border-t-[#45B58A] rounded-full animate-spin" />
-          <span>Connecting to Google...</span>
-        </>
-      ) : (
-        <>
-          <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="#4285F4"
-              d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-            />
-            <path
-              fill="#EA4335"
-              d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-            />
-          </svg>
-          <span>Continue with Google</span>
-        </>
-      )}
-    </button>
-  );
-}
+const INPUT_CLASS =
+  "w-full h-11 px-3.5 bg-[#F7F6F2] border border-[#E8E6DF] rounded-lg text-[14px] text-[#202722] placeholder:text-[#747B75] focus:outline-none focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 transition-all duration-150";
 
 export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalProps) {
   const { login, register, googleLogin } = useAuth();
@@ -79,6 +64,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
 
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [showRegisterPassword, setShowRegisterPassword] = useState(false);
+  const [showOptionalFields, setShowOptionalFields] = useState(false);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -98,57 +84,197 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
       setTab(defaultTab);
       setError(null);
       setSuccessMsg(null);
+      setPassword("");
+      setIsGoogleLoading(false);
     }
   }
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (document.getElementById("google-gsi-client")) return;
+
+    const script = document.createElement("script");
+    script.id = "google-gsi-client";
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    document.head.appendChild(script);
+  }, []);
+
   if (!isOpen) return null;
 
-  const resetForm = () => {
+  const resetAlerts = () => {
     setError(null);
     setSuccessMsg(null);
   };
 
+  const clearAllFields = () => {
+    setEmail("");
+    setPassword("");
+    setName("");
+    setStudentId("");
+    setPhone("");
+    setShowLoginPassword(false);
+    setShowRegisterPassword(false);
+    setShowOptionalFields(false);
+    resetAlerts();
+  };
+
+  const handleCloseModal = () => {
+    setPassword("");
+    setIsGoogleLoading(false);
+    resetAlerts();
+    onClose();
+  };
+
   const handleTabChange = (newTab: "login" | "register") => {
-    resetForm();
+    resetAlerts();
+    setPassword("");
     setTab(newTab);
   };
 
-  const handleGoogleSignIn = async () => {
-    resetForm();
-    setIsGoogleLoading(true);
-    try {
-      await googleLogin({
-        credential: "mock-dev-token",
-        email: "citizen.google@sylhet.net",
-        name: "Google Verified Citizen (Sylhet)",
-      });
-      setSuccessMsg("Signed in with Google successfully.");
-      setTimeout(() => {
-        onClose();
-        resetForm();
-      }, 600);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Failed to sign in with Google.";
-      setError(message);
-    } finally {
-      setIsGoogleLoading(false);
+  const handleGoogleSignIn = () => {
+    resetAlerts();
+
+    const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+    if (!googleClientId) {
+      setError("Google Sign-In is not configured on this server.");
+      return;
     }
+
+    if (!window.google?.accounts) {
+      setError("Google Sign-In is still loading. Please wait a second and try again.");
+      return;
+    }
+
+    setIsGoogleLoading(true);
+
+    if (window.google.accounts.oauth2) {
+      try {
+        const tokenClient = window.google.accounts.oauth2.initTokenClient({
+          client_id: googleClientId,
+          scope: "openid email profile",
+          callback: async (tokenResponse) => {
+            if (tokenResponse.error) {
+              setIsGoogleLoading(false);
+              if (tokenResponse.error !== "popup_closed_by_user") {
+                setError(tokenResponse.error_description || "Google sign-in was canceled.");
+              }
+              return;
+            }
+
+            if (tokenResponse.access_token) {
+              try {
+                await googleLogin({ accessToken: tokenResponse.access_token });
+                setSuccessMsg("Signed in with Google!");
+                setTimeout(() => {
+                  clearAllFields();
+                  onClose();
+                }, 450);
+              } catch (err: unknown) {
+                const message =
+                  err instanceof Error ? err.message : "Failed to authenticate with Google.";
+                setError(message);
+              } finally {
+                setIsGoogleLoading(false);
+              }
+            } else {
+              setIsGoogleLoading(false);
+            }
+          },
+          error_callback: (err) => {
+            setIsGoogleLoading(false);
+            if (err?.type === "popup_failed_to_open") {
+              setError("Google Sign-In popup was blocked. Please allow popups and try again.");
+            } else if (err?.type !== "popup_closed") {
+              setError(err?.message || "Google sign-in could not be completed.");
+            }
+          },
+        });
+
+        tokenClient.requestAccessToken({ prompt: "select_account" });
+        return;
+      } catch (err) {
+        console.error("Error launching Google OAuth2 token client:", err);
+      }
+    }
+
+    if (window.google.accounts.id) {
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: async (response) => {
+          if (!response.credential) {
+            setError("Google sign-in failed. Please try again.");
+            setIsGoogleLoading(false);
+            return;
+          }
+          try {
+            await googleLogin({ credential: response.credential });
+            setSuccessMsg("Signed in with Google!");
+            setTimeout(() => {
+              clearAllFields();
+              onClose();
+            }, 450);
+          } catch (err: unknown) {
+            const message =
+              err instanceof Error ? err.message : "Failed to authenticate with Google.";
+            setError(message);
+          } finally {
+            setIsGoogleLoading(false);
+          }
+        },
+        auto_select: false,
+        cancel_on_tap_outside: true,
+      });
+
+      window.google.accounts.id.prompt((notification) => {
+        if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+          setIsGoogleLoading(false);
+          setError("Google Sign-In popup was blocked. Please allow popups or use email.");
+        }
+      });
+      return;
+    }
+
+    setIsGoogleLoading(false);
+    setError("Google Sign-In is unavailable. Please try again or use email.");
   };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setIsLoading(true);
+    resetAlerts();
 
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+    if (!password) {
+      setError("Please enter your password.");
+      return;
+    }
+
+    setIsLoading(true);
     try {
-      await login({ email, password });
-      setSuccessMsg("Signed in successfully.");
+      await login({ email: cleanEmail, password });
+      setSuccessMsg("Signed in!");
       setTimeout(() => {
+        clearAllFields();
         onClose();
-        resetForm();
-      }, 650);
+      }, 450);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Failed to sign in. Please verify your credentials.";
+      const message = err instanceof Error ? err.message : "Invalid email or password.";
       setError(message);
     } finally {
       setIsLoading(false);
@@ -157,28 +283,38 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setIsLoading(true);
+    resetAlerts();
 
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (cleanName.length < 2) {
+      setError("Please enter your name.");
+      return;
+    }
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
     if (password.length < 6) {
-      setError("Password must be at least 6 characters long.");
-      setIsLoading(false);
+      setError("Password must be at least 6 characters.");
       return;
     }
 
+    setIsLoading(true);
     try {
       await register({
-        name,
-        email,
+        name: cleanName,
+        email: cleanEmail,
         password,
-        studentId,
-        phone,
+        studentId: studentId.trim(),
+        phone: phone.trim(),
       });
-      setSuccessMsg("Account created successfully.");
+      setSuccessMsg("Account created!");
       setTimeout(() => {
+        clearAllFields();
         onClose();
-        resetForm();
-      }, 650);
+      }, 450);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Registration failed.";
       setError(message);
@@ -189,472 +325,469 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
 
   const isLoginTab = tab === "login";
 
+  const googleLogo = (
+    <svg className="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+      />
+    </svg>
+  );
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-4xl min-h-[560px] bg-[#161B18] rounded-2xl border border-[#252E27] overflow-hidden flex flex-col md:flex-row text-left text-[#F3F4EF]">
+    <div
+      onClick={handleCloseModal}
+      className="auth-modal-root auth-backdrop-in fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#202722]/40 backdrop-blur-xs overflow-y-auto"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={isLoginTab ? "Sign in" : "Create account"}
+        onClick={(e) => e.stopPropagation()}
+        className="auth-modal-in relative w-full max-w-[820px] max-h-[92vh] overflow-y-auto md:overflow-hidden md:min-h-[560px] bg-white rounded-2xl border border-[#E8E6DF] shadow-xl flex flex-col md:flex-row text-left text-[#202722]"
+      >
         <button
-          onClick={onClose}
-          className="absolute top-4 right-4 z-40 p-1.5 text-[#9AA49C] hover:text-[#F3F4EF] hover:bg-[#1C231E] rounded-lg transition-colors cursor-pointer"
+          type="button"
+          onClick={handleCloseModal}
+          className="absolute top-4 right-4 z-40 w-8 h-8 rounded-full border border-[#E8E6DF] bg-white text-[#58605B] hover:text-[#202722] hover:bg-[#F2F1ED] flex items-center justify-center transition cursor-pointer"
           aria-label="Close modal"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
 
-        {/* Left Pane: Sign In */}
+        {/* LEFT PANE: Sign In */}
         <div
-          className={`w-full md:w-1/2 px-6 py-6 sm:px-8 sm:py-7 flex flex-col justify-between bg-[#161B18] transition-opacity duration-200 ${
+          className={`w-full md:w-1/2 px-7 py-8 sm:px-10 sm:py-9 flex flex-col justify-between bg-white transition-opacity duration-200 ${
             !isLoginTab ? "md:opacity-0 md:pointer-events-none md:invisible" : "opacity-100 visible"
           } ${isLoginTab ? "block" : "hidden md:flex"}`}
         >
-          <div>
-            <span className="text-xs font-medium text-[#45B58A]">
-              Citizen &amp; Admin Access
-            </span>
-            <h3 className="font-display text-2xl font-semibold text-[#F3F4EF] tracking-tight mt-1">
-              Sign In to Find<span className="text-[#45B58A]">It</span>
+          <div key={isLoginTab ? "login-active" : "login-idle"} className="auth-form-up">
+            <h3 className="font-headline text-[26px] leading-tight font-semibold text-[#202722] tracking-tight pr-8 md:pr-0">
+              Sign In to FindIt
             </h3>
-            <p className="text-xs text-[#9AA49C] mt-1">
-              Manage your lost and found reports and track verified matches.
+            <p className="text-[14px] text-[#58605B] mt-1">
+              Welcome back to the Sylhet recovery network.
             </p>
 
-            {/* Mobile Tab Toggle */}
-            <div className="flex md:hidden p-1 mt-4 bg-[#101311] rounded-lg border border-[#252E27]">
+            {/* Mobile Switcher */}
+            <div className="flex md:hidden p-1 mt-5 bg-[#F2F1ED] rounded-lg border border-[#E8E6DF]">
               <button
                 type="button"
                 onClick={() => handleTabChange("login")}
-                className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                  tab === "login" ? "bg-[#45B58A] text-[#0D120F]" : "text-[#9AA49C]"
+                className={`flex-1 py-2 text-[13px] font-medium rounded-md transition cursor-pointer ${
+                  tab === "login" ? "bg-[#245B45] text-white" : "text-[#58605B]"
                 }`}
               >
-                Sign In
+                Sign in
               </button>
               <button
                 type="button"
                 onClick={() => handleTabChange("register")}
-                className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                  tab === "register" ? "bg-[#45B58A] text-[#0D120F]" : "text-[#9AA49C]"
+                className={`flex-1 py-2 text-[13px] font-medium rounded-md transition cursor-pointer ${
+                  tab === "register" ? "bg-[#245B45] text-white" : "text-[#58605B]"
                 }`}
               >
-                Create Account
+                Create account
               </button>
             </div>
 
             {error && isLoginTab && (
-              <div className="mt-3 flex items-start gap-2.5 p-3 rounded-lg bg-rose-950/50 border border-rose-500/30 text-rose-300 text-xs">
-                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <div className="mt-4 flex items-start gap-2.5 p-3 rounded-xl bg-[#FFDAD6]/60 border border-[#BA1A1A]/30 text-[#410002] text-[13px]">
+                <AlertCircle className="w-4 h-4 text-[#BA1A1A] shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
 
             {successMsg && isLoginTab && (
-              <div className="mt-3 flex items-center gap-2.5 p-3 rounded-lg bg-[#101311] border border-[#45B58A]/40 text-[#45B58A] text-xs">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <div className="mt-4 flex items-center gap-2.5 p-3 rounded-xl bg-[#E4F5E4] border border-[#245B45]/25 text-[#002115] text-[13px] font-medium">
+                <CheckCircle2 className="w-4 h-4 text-[#245B45] shrink-0" />
                 <span>{successMsg}</span>
               </div>
             )}
 
-            <div className="mt-4">
-              <GoogleSignInButton
+            <div className="mt-6">
+              <button
+                type="button"
                 disabled={isGoogleLoading || isLoading}
-                isGoogleLoading={isGoogleLoading}
                 onClick={handleGoogleSignIn}
-              />
-              <div className="relative flex items-center justify-center my-3.5">
-                <div className="border-t border-[#252E27] w-full" />
-                <span className="bg-[#161B18] px-3 text-[11px] text-[#6D7870] shrink-0">
-                  or continue with email
-                </span>
+                className="w-full h-11 px-4 bg-white hover:bg-[#F2F1ED] border border-[#E8E6DF] rounded-lg text-[14px] font-medium text-[#202722] transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
+              >
+                {isGoogleLoading ? (
+                  <>
+                    <span className="w-4 h-4 border-2 border-[#245B45]/30 border-t-[#245B45] rounded-full animate-spin" />
+                    <span>Connecting...</span>
+                  </>
+                ) : (
+                  <>
+                    {googleLogo}
+                    <span>Continue with Google</span>
+                  </>
+                )}
+              </button>
+
+              <div className="flex items-center gap-3 my-4">
+                <div className="flex-1 border-t border-[#E8E6DF]" />
+                <span className="text-[12px] text-[#747B75]">or</span>
+                <div className="flex-1 border-t border-[#E8E6DF]" />
               </div>
             </div>
 
-            <form onSubmit={handleLogin} className="space-y-3.5">
+            <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-[#9AA49C] mb-1">
-                  Email Address
+                <label className="block text-[13px] font-medium text-[#202722] mb-1.5">
+                  Email
                 </label>
-                <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6D7870]" />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@gmail.com or admin@campus.edu"
-                    className="w-full pl-10 pr-4 py-2.5 bg-[#101311] border border-[#252E27] rounded-lg text-xs text-[#F3F4EF] placeholder:text-[#6D7870] focus:outline-none focus:border-[#45B58A] transition-colors"
-                  />
-                </div>
+                <input
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@university.edu"
+                  className={INPUT_CLASS}
+                />
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-medium text-[#9AA49C]">
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-[13px] font-medium text-[#202722]">
                     Password
                   </label>
                   <button
                     type="button"
                     onClick={() => setShowLoginPassword(!showLoginPassword)}
-                    className="text-[11px] text-[#45B58A] hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-[12px] font-medium text-[#245B45] hover:underline cursor-pointer"
                   >
-                    {showLoginPassword ? (
-                      <>
-                        <EyeOff className="w-3 h-3" /> Hide
-                      </>
-                    ) : (
-                      <>
-                        <Eye className="w-3 h-3" /> Show
-                      </>
-                    )}
+                    {showLoginPassword ? "Hide" : "Show"}
                   </button>
                 </div>
-                <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6D7870]" />
-                  <input
-                    type={showLoginPassword ? "text" : "password"}
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    className="w-full pl-10 pr-10 py-2.5 bg-[#101311] border border-[#252E27] rounded-lg text-xs text-[#F3F4EF] placeholder:text-[#6D7870] focus:outline-none focus:border-[#45B58A] transition-colors"
-                  />
-                </div>
+                <input
+                  type={showLoginPassword ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Your password"
+                  className={INPUT_CLASS}
+                />
               </div>
 
               <button
                 type="submit"
-                disabled={isLoading}
-                className="w-full py-2.5 px-4 bg-[#45B58A] hover:bg-[#3CA37C] text-[#0D120F] font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                disabled={isLoading || isGoogleLoading}
+                className="w-full h-11 px-4 mt-1 bg-[#245B45] hover:bg-[#202722] text-white font-medium text-[14px] rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 {isLoading ? (
                   <>
-                    <span className="w-3.5 h-3.5 border-2 border-[#0D120F]/30 border-t-[#0D120F] rounded-full animate-spin" />
-                    <span>Signing In...</span>
+                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <span>Signing in...</span>
                   </>
                 ) : (
-                  <>
-                    <span>Sign In</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
+                  <span>Sign in</span>
                 )}
               </button>
             </form>
           </div>
 
-          <div className="pt-4 border-t border-[#252E27] mt-4">
-            <span className="text-[11px] font-medium text-[#6D7870] block mb-2">
-              Quick Demo Accounts
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className="pt-4 mt-5 border-t border-[#E8E6DF]">
+            <p className="text-[12px] text-[#747B75] mb-2">Quick demo login</p>
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => {
+                  resetAlerts();
                   setEmail("admin@campus.edu");
                   setPassword("AdminSecure2026!");
                 }}
-                className="py-2 px-2.5 rounded-lg border border-[#252E27] bg-[#101311] hover:bg-[#1C231E] hover:border-[#38473C] text-[11px] font-medium text-[#F3F4EF] transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="h-9 px-3 rounded-lg bg-[#F7F6F2] hover:bg-[#F2F1ED] border border-[#E8E6DF] text-[13px] font-medium text-[#202722] transition cursor-pointer"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-[#45B58A]" />
-                Demo Admin
+                Admin
               </button>
               <button
                 type="button"
                 onClick={() => {
+                  resetAlerts();
                   setEmail("tanvir.syl@gmail.com");
                   setPassword("Student2026!");
                 }}
-                className="py-2 px-2.5 rounded-lg border border-[#252E27] bg-[#101311] hover:bg-[#1C231E] hover:border-[#38473C] text-[11px] font-medium text-[#F3F4EF] transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="h-9 px-3 rounded-lg bg-[#F7F6F2] hover:bg-[#F2F1ED] border border-[#E8E6DF] text-[13px] font-medium text-[#202722] transition cursor-pointer"
               >
-                <User className="w-3.5 h-3.5 text-[#45B58A]" />
-                Demo Citizen
-              </button>
-              <button
-                type="button"
-                disabled={isGoogleLoading || isLoading}
-                onClick={handleGoogleSignIn}
-                className="py-2 px-2.5 rounded-lg border border-[#45B58A]/30 bg-[#45B58A]/10 hover:bg-[#45B58A]/18 text-[11px] font-medium text-[#45B58A] transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                Google Citizen
+                Member
               </button>
             </div>
           </div>
         </div>
 
-        {/* Right Pane: Create Account */}
+        {/* RIGHT PANE: Create Account */}
         <div
-          className={`w-full md:w-1/2 px-6 py-6 sm:px-8 sm:py-7 flex flex-col justify-between bg-[#161B18] transition-opacity duration-200 ${
+          className={`w-full md:w-1/2 md:max-h-[92vh] md:overflow-y-auto px-7 py-8 sm:px-10 sm:py-8 flex flex-col justify-between bg-white transition-opacity duration-200 ${
             isLoginTab ? "md:opacity-0 md:pointer-events-none md:invisible" : "opacity-100 visible"
           } ${!isLoginTab ? "block" : "hidden md:flex"}`}
         >
-          <div>
-            <span className="text-xs font-medium text-[#45B58A]">
-              New Citizen Account
-            </span>
-            <h3 className="font-display text-2xl font-semibold text-[#F3F4EF] tracking-tight mt-1">
-              Create Find<span className="text-[#45B58A]">It</span> Account
+          <div key={!isLoginTab ? "reg-active" : "reg-idle"} className="auth-form-up">
+            <h3 className="font-headline text-[26px] leading-tight font-semibold text-[#202722] tracking-tight pr-8">
+              Create Your Account
             </h3>
-            <p className="text-xs text-[#9AA49C] mt-1">
-              Join Sylhet&apos;s verified lost and found recovery network.
+            <p className="text-[14px] text-[#58605B] mt-1">
+              Join FindIt to post or claim items across Sylhet.
             </p>
 
-            {/* Mobile Tab Toggle */}
-            <div className="flex md:hidden p-1 mt-4 bg-[#101311] rounded-lg border border-[#252E27]">
+            <div className="flex md:hidden p-1 mt-5 bg-[#F2F1ED] rounded-lg border border-[#E8E6DF]">
               <button
                 type="button"
                 onClick={() => handleTabChange("login")}
-                className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                  tab === "login" ? "bg-[#45B58A] text-[#0D120F]" : "text-[#9AA49C]"
+                className={`flex-1 py-2 text-[13px] font-medium rounded-md transition cursor-pointer ${
+                  tab === "login" ? "bg-[#245B45] text-white" : "text-[#58605B]"
                 }`}
               >
-                Sign In
+                Sign in
               </button>
               <button
                 type="button"
                 onClick={() => handleTabChange("register")}
-                className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                  tab === "register" ? "bg-[#45B58A] text-[#0D120F]" : "text-[#9AA49C]"
+                className={`flex-1 py-2 text-[13px] font-medium rounded-md transition cursor-pointer ${
+                  tab === "register" ? "bg-[#245B45] text-white" : "text-[#58605B]"
                 }`}
               >
-                Create Account
+                Create account
               </button>
             </div>
 
             {error && !isLoginTab && (
-              <div className="mt-3 flex items-start gap-2.5 p-3 rounded-lg bg-rose-950/50 border border-rose-500/30 text-rose-300 text-xs">
-                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <div className="mt-4 flex items-start gap-2.5 p-3 rounded-xl bg-[#FFDAD6]/60 border border-[#BA1A1A]/30 text-[#410002] text-[13px]">
+                <AlertCircle className="w-4 h-4 text-[#BA1A1A] shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
 
             {successMsg && !isLoginTab && (
-              <div className="mt-3 flex items-center gap-2.5 p-3 rounded-lg bg-[#101311] border border-[#45B58A]/40 text-[#45B58A] text-xs">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <div className="mt-4 flex items-center gap-2.5 p-3 rounded-xl bg-[#E4F5E4] border border-[#245B45]/25 text-[#002115] text-[13px] font-medium">
+                <CheckCircle2 className="w-4 h-4 text-[#245B45] shrink-0" />
                 <span>{successMsg}</span>
               </div>
             )}
 
-            <div className="mt-3">
-              <GoogleSignInButton
+            <div className="mt-5">
+              <button
+                type="button"
                 disabled={isGoogleLoading || isLoading}
-                isGoogleLoading={isGoogleLoading}
                 onClick={handleGoogleSignIn}
-              />
-              <div className="relative flex items-center justify-center my-3">
-                <div className="border-t border-[#252E27] w-full" />
-                <span className="bg-[#161B18] px-3 text-[11px] text-[#6D7870] shrink-0">
-                  or continue with email
-                </span>
+                className="w-full h-11 px-4 bg-white hover:bg-[#F2F1ED] border border-[#E8E6DF] rounded-lg text-[14px] font-medium text-[#202722] transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
+              >
+                {isGoogleLoading ? (
+                  <>
+                    <span className="w-4 h-4 border-2 border-[#245B45]/30 border-t-[#245B45] rounded-full animate-spin" />
+                    <span>Connecting...</span>
+                  </>
+                ) : (
+                  <>
+                    {googleLogo}
+                    <span>Continue with Google</span>
+                  </>
+                )}
+              </button>
+
+              <div className="flex items-center gap-3 my-3.5">
+                <div className="flex-1 border-t border-[#E8E6DF]" />
+                <span className="text-[12px] text-[#747B75]">or</span>
+                <div className="flex-1 border-t border-[#E8E6DF]" />
               </div>
             </div>
 
-            <form onSubmit={handleRegister} className="space-y-2.5">
+            <form onSubmit={handleRegister} className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-[#9AA49C] mb-1">
-                  Full Name
+                <label className="block text-[13px] font-medium text-[#202722] mb-1">
+                  Full name
                 </label>
-                <div className="relative">
-                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6D7870]" />
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Tanvir Ahmed"
-                    className="w-full pl-10 pr-4 py-2 bg-[#101311] border border-[#252E27] rounded-lg text-xs text-[#F3F4EF] placeholder:text-[#6D7870] focus:outline-none focus:border-[#45B58A] transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-medium text-[#9AA49C] mb-1">
-                    National ID / Ref
-                  </label>
-                  <div className="relative">
-                    <Hash className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#6D7870]" />
-                    <input
-                      type="text"
-                      value={studentId}
-                      onChange={(e) => setStudentId(e.target.value)}
-                      placeholder="Optional"
-                      className="w-full pl-8 pr-2 py-2 bg-[#101311] border border-[#252E27] rounded-lg text-xs text-[#F3F4EF] placeholder:text-[#6D7870] focus:outline-none focus:border-[#45B58A] transition-colors"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#9AA49C] mb-1">
-                    Phone
-                  </label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#6D7870]" />
-                    <input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="01711-XXXXXX"
-                      className="w-full pl-8 pr-2 py-2 bg-[#101311] border border-[#252E27] rounded-lg text-xs text-[#F3F4EF] placeholder:text-[#6D7870] focus:outline-none focus:border-[#45B58A] transition-colors"
-                    />
-                  </div>
-                </div>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={80}
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Your name"
+                  className={INPUT_CLASS}
+                />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#9AA49C] mb-1">
-                  Email Address
+                <label className="block text-[13px] font-medium text-[#202722] mb-1">
+                  Email
                 </label>
-                <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6D7870]" />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@gmail.com"
-                    className="w-full pl-10 pr-4 py-2 bg-[#101311] border border-[#252E27] rounded-lg text-xs text-[#F3F4EF] placeholder:text-[#6D7870] focus:outline-none focus:border-[#45B58A] transition-colors"
-                  />
-                </div>
+                <input
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@university.edu"
+                  className={INPUT_CLASS}
+                />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-medium text-[#9AA49C]">
-                    Password (min 6 characters)
+                  <label className="block text-[13px] font-medium text-[#202722]">
+                    Password
                   </label>
                   <button
                     type="button"
                     onClick={() => setShowRegisterPassword(!showRegisterPassword)}
-                    className="text-[11px] text-[#45B58A] hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-[12px] font-medium text-[#245B45] hover:underline cursor-pointer"
                   >
-                    {showRegisterPassword ? (
-                      <>
-                        <EyeOff className="w-3 h-3" /> Hide
-                      </>
-                    ) : (
-                      <>
-                        <Eye className="w-3 h-3" /> Show
-                      </>
-                    )}
+                    {showRegisterPassword ? "Hide" : "Show"}
                   </button>
                 </div>
-                <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6D7870]" />
-                  <input
-                    type={showRegisterPassword ? "text" : "password"}
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="At least 6 characters"
-                    className="w-full pl-10 pr-10 py-2 bg-[#101311] border border-[#252E27] rounded-lg text-xs text-[#F3F4EF] placeholder:text-[#6D7870] focus:outline-none focus:border-[#45B58A] transition-colors"
-                  />
-                </div>
+                <input
+                  type={showRegisterPassword ? "text" : "password"}
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Create password"
+                  className={INPUT_CLASS}
+                />
+                <p className="text-[11px] text-[#747B75] mt-1">At least 6 characters</p>
+              </div>
+
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowOptionalFields(!showOptionalFields)}
+                  className="text-[12px] text-[#58605B] hover:text-[#245B45] flex items-center gap-1 cursor-pointer transition"
+                >
+                  {showOptionalFields ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                  <span>Phone number (optional)</span>
+                </button>
+
+                {showOptionalFields && (
+                  <div className="mt-2">
+                    <input
+                      type="tel"
+                      autoComplete="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="01711-000000"
+                      className="w-full h-10 px-3.5 bg-[#F7F6F2] border border-[#E8E6DF] rounded-lg text-[13px] text-[#202722] placeholder:text-[#747B75] focus:outline-none focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 transition-all"
+                    />
+                  </div>
+                )}
               </div>
 
               <button
                 type="submit"
-                disabled={isLoading}
-                className="w-full mt-1 py-2.5 px-4 bg-[#45B58A] hover:bg-[#3CA37C] text-[#0D120F] font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                disabled={isLoading || isGoogleLoading}
+                className="w-full h-11 px-4 mt-1 bg-[#245B45] hover:bg-[#202722] text-white font-medium text-[14px] rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 {isLoading ? (
                   <>
-                    <span className="w-3.5 h-3.5 border-2 border-[#0D120F]/30 border-t-[#0D120F] rounded-full animate-spin" />
-                    <span>Creating Account...</span>
+                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <span>Creating account...</span>
                   </>
                 ) : (
-                  "Create Account"
+                  <span>Create account</span>
                 )}
               </button>
             </form>
           </div>
+
+          <p className="text-[12px] text-[#747B75] text-center pt-4 mt-3 md:hidden">
+            Already have an account?{" "}
+            <button
+              type="button"
+              onClick={() => handleTabChange("login")}
+              className="text-[#245B45] font-medium hover:underline cursor-pointer"
+            >
+              Sign in
+            </button>
+          </p>
         </div>
 
-        {/* Desktop Sliding Editorial Panel */}
+        {/* SLIDING PANEL (DESKTOP) */}
         <div
-          className={`hidden md:flex absolute top-0 bottom-0 left-0 w-1/2 z-20 transition-transform duration-300 ease-out ${
+          className={`hidden md:flex absolute top-0 bottom-0 left-0 w-1/2 z-20 transition-transform duration-500 ease-[cubic-bezier(0.2,0,0,1)] ${
             isLoginTab ? "translate-x-full" : "translate-x-0"
           }`}
         >
-          <div className="w-full h-full p-8 flex flex-col justify-between text-[#F3F4EF] bg-[#101311] border-x border-[#252E27]">
-            <div className={`flex items-center justify-between ${isLoginTab ? "pr-8" : ""}`}>
-              <span className="text-xs font-medium text-[#45B58A]">
-                Sylhet Lost &amp; Found Network
-              </span>
-              <span className="flex items-center gap-1.5 text-xs text-[#9AA49C]">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#45B58A]" />
-                Verified Portal
-              </span>
+          <div className="w-full h-full px-10 py-10 flex flex-col justify-between items-center text-center text-white relative overflow-hidden bg-[#245B45]">
+            <img
+              src="/images/stitch-hero.png"
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover object-center opacity-15 pointer-events-none"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#245B45]/90 via-[#245B45]/80 to-[#183D2E]/95 pointer-events-none" />
+
+            <div className="relative z-10 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-[12px] font-medium text-white">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#B89B63]" />
+              <span>FindIt · Sylhet</span>
             </div>
 
-            <div className="my-auto space-y-5">
-              <div className="w-12 h-12 rounded-xl bg-[#161B18] border border-[#252E27] flex items-center justify-center text-[#45B58A]">
-                <ShieldCheck className="w-6 h-6" />
-              </div>
-
-              <div className="space-y-2">
+            <div key={tab} className="relative z-10 w-full max-w-[265px] space-y-6 my-auto">
+              <div className="space-y-2.5">
                 {isLoginTab ? (
                   <>
-                    <h4 className="font-display text-2xl font-semibold text-[#F3F4EF] tracking-tight">
-                      New to Find<span className="text-[#45B58A]">It</span>?
+                    <h4 className="font-headline text-[26px] leading-tight font-semibold text-white">
+                      New to FindIt?
                     </h4>
-                    <p className="text-sm text-[#9AA49C] leading-relaxed">
-                      Create an account to report lost belongings, register found items, and verify ownership safely at Sylhet pickup desks.
+                    <p className="text-[14px] text-white/85 leading-relaxed">
+                      Post lost or found items and discover AI-verified matches across Sylhet.
                     </p>
                   </>
                 ) : (
                   <>
-                    <h4 className="font-display text-2xl font-semibold text-[#F3F4EF] tracking-tight">
-                      Already Registered?
+                    <h4 className="font-headline text-[26px] leading-tight font-semibold text-white">
+                      Have an account?
                     </h4>
-                    <p className="text-sm text-[#9AA49C] leading-relaxed">
-                      Sign in to track your submitted reports, review automated match candidates, and download your pickup slip.
+                    <p className="text-[14px] text-white/85 leading-relaxed">
+                      Sign in to track your posts, claims, and verified handovers.
                     </p>
                   </>
                 )}
               </div>
 
-              <div className="pt-4 border-t border-[#252E27] space-y-2.5 text-xs text-[#9AA49C]">
-                <div className="flex items-center gap-2.5">
-                  <span className="font-mono text-[#45B58A] tabular-nums">01.</span>
-                  <span>Multimodal photo &amp; text matching across Sylhet hubs</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <span className="font-mono text-[#45B58A] tabular-nums">02.</span>
-                  <span>Private ownership verification before desk release</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <span className="font-mono text-[#45B58A] tabular-nums">03.</span>
-                  <span>QR-verified pickup slips for in-person handover</span>
-                </div>
+              <div>
+                {isLoginTab ? (
+                  <button
+                    type="button"
+                    onClick={() => handleTabChange("register")}
+                    className="w-full h-11 px-5 rounded-lg bg-white text-[#245B45] hover:bg-[#F7F6F2] font-medium text-[14px] transition cursor-pointer"
+                  >
+                    Create account
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleTabChange("login")}
+                    className="w-full h-11 px-5 rounded-lg bg-white text-[#245B45] hover:bg-[#F7F6F2] font-medium text-[14px] transition cursor-pointer"
+                  >
+                    Sign in
+                  </button>
+                )}
               </div>
             </div>
 
-            <div className="pt-4 space-y-3">
-              {isLoginTab ? (
-                <button
-                  type="button"
-                  onClick={() => handleTabChange("register")}
-                  className="w-full py-2.5 px-4 rounded-lg bg-[#161B18] hover:bg-[#1C231E] border border-[#252E27] hover:border-[#38473C] text-[#F3F4EF] font-semibold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <span>Create an Account</span>
-                  <ArrowRight className="w-4 h-4 text-[#45B58A]" />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => handleTabChange("login")}
-                  className="w-full py-2.5 px-4 rounded-lg bg-[#161B18] hover:bg-[#1C231E] border border-[#252E27] hover:border-[#38473C] text-[#F3F4EF] font-semibold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <ArrowLeft className="w-4 h-4 text-[#45B58A]" />
-                  <span>Sign In to Your Account</span>
-                </button>
-              )}
-
-              <div className="flex items-center justify-between text-[11px] text-[#6D7870] pt-2 border-t border-[#252E27]">
-                <span className="flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-[#45B58A]" /> Private &amp; Encrypted
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-[#45B58A]" /> Sylhet Metropolitan Area
-                </span>
-              </div>
+            <div className="relative z-10 text-[12px] text-white/75">
+              Sylhet Community Lost &amp; Found Network
             </div>
           </div>
         </div>

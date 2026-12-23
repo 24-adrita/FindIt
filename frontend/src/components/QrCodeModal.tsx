@@ -10,6 +10,7 @@ import {
   MapPin,
   Tag,
 } from "lucide-react";
+import { formatSylhetLocation } from "../types/item";
 
 interface QrCodeModalProps {
   isOpen: boolean;
@@ -30,189 +31,173 @@ interface QrCodeModalProps {
 export default function QrCodeModal({ isOpen, onClose, item }: QrCodeModalProps) {
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [isGenerating, setIsGenerating] = useState(false);
-  const [printNotice, setPrintNotice] = useState<string | null>(null);
 
   const itemId = item?._id || item?.id || "SYL-ITEM-01";
   const tagCode = `TAG-SYL-${itemId.slice(-6).toUpperCase()}`;
   const verifyUrl =
     typeof window !== "undefined"
       ? `${window.location.origin}/explore?search=${encodeURIComponent(item?.title || "")}`
-      : `https://findit.sylhet.gov.bd/items/${itemId}`;
+      : `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/explore?search=${encodeURIComponent(item?.title || "")}`;
 
-  const locationName =
+  const locationName = formatSylhetLocation(
     item?.location?.campusZone ||
-    item?.location?.specificLocation ||
-    item?.campusLocation ||
-    "Sylhet Municipal Network";
+      item?.location?.specificLocation ||
+      item?.campusLocation
+  );
 
   useEffect(() => {
     if (!isOpen || !item) return;
+
     let active = true;
-
-    Promise.resolve().then(() => {
-      if (!active) return;
-      setIsGenerating(true);
-      QRCode.toDataURL(
-        verifyUrl,
-        {
-          width: 300,
-          margin: 2,
-          color: {
-            dark: "#0F1411",
-            light: "#FFFFFF",
-          },
-          errorCorrectionLevel: "H",
+    const timer = setTimeout(() => {
+      if (active) setIsGenerating(true);
+    }, 0);
+    QRCode.toDataURL(
+      verifyUrl,
+      {
+        width: 300,
+        margin: 2,
+        color: {
+          dark: "#202722",
+          light: "#FFFFFF",
         },
-        (err, url) => {
-          if (!active) return;
-          setIsGenerating(false);
-          if (!err && url) {
-            setQrDataUrl(url);
-          }
+        errorCorrectionLevel: "H",
+      },
+      (err, url) => {
+        clearTimeout(timer);
+        if (!active) return;
+        setIsGenerating(false);
+        if (!err && url) {
+          setQrDataUrl(url);
         }
-      );
-    });
-
+      }
+    );
     return () => {
       active = false;
+      clearTimeout(timer);
     };
   }, [isOpen, item, verifyUrl]);
 
   if (!isOpen || !item) return null;
+
+  const handlePrint = () => {
+    window.print();
+  };
 
   const handleDownload = () => {
     if (!qrDataUrl) return;
     const a = document.createElement("a");
     a.href = qrDataUrl;
     a.download = `findit-tag-${itemId.slice(-6)}.png`;
-    document.body.appendChild(a);
     a.click();
-    document.body.removeChild(a);
-  };
-
-  const handlePrint = () => {
-    setPrintNotice(null);
-    let printDialogOpened = false;
-    const onBeforePrint = () => {
-      printDialogOpened = true;
-    };
-    window.addEventListener("beforeprint", onBeforePrint, { once: true });
-    try {
-      window.print();
-    } catch {
-      // Ignore sandboxed print restriction
-    }
-    setTimeout(() => {
-      window.removeEventListener("beforeprint", onBeforePrint);
-      if (!printDialogOpened) {
-        handleDownload();
-        setPrintNotice("Print dialog is blocked in embedded preview — QR sticker PNG downloaded automatically.");
-      }
-    }, 200);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
-      <div className="bg-[#161B18] rounded-2xl max-w-md w-full border border-[#252E27] overflow-hidden flex flex-col text-[#F3F4EF]">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#202722]/40 backdrop-blur-xs modal-backdrop-in"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white rounded-2xl max-w-md w-full border border-[#E8E6DF] shadow-xl overflow-hidden flex flex-col text-[#202722] modal-panel-in"
+      >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#252E27] bg-[#121614] flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-[#45B58A]/12 border border-[#45B58A]/25 text-[#45B58A] rounded-lg flex items-center justify-center shrink-0">
+        <div className="px-6 py-4 border-b border-[#E8E6DF] flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 bg-[#E4F5E4] text-[#245B45] rounded-lg flex items-center justify-center">
               <QrCodeIcon className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-display text-sm sm:text-base font-semibold text-[#F3F4EF]">
-                Physical Asset QR Tag
+              <h3 className="font-headline text-[18px] font-semibold text-[#202722] flex items-center gap-2">
+                Item QR Tag
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#E4F5E4] text-[#002115]">
+                  Printable
+                </span>
               </h3>
-              <p className="text-xs text-[#9AA49C]">
-                Intake sticker for recovered property
+              <p className="text-[12px] text-[#58605B]">
+                Printable label for recovered items
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 text-[#9AA49C] hover:text-[#F3F4EF] hover:bg-[#1C231E] rounded-lg transition-colors cursor-pointer"
-            aria-label="Close"
+            aria-label="Close modal"
+            className="w-8 h-8 rounded-full border border-[#E8E6DF] text-[#58605B] hover:text-[#202722] hover:bg-[#F2F1ED] flex items-center justify-center transition cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Printable Tag Body */}
-        <div className="p-5 sm:p-6 space-y-4">
+        {/* Printable Tag */}
+        <div className="p-6 bg-[#F7F6F2]">
           <div
             id="printable-tag"
-            className="bg-white text-slate-900 rounded-xl p-5 border border-dashed border-slate-400 flex flex-col items-center text-center space-y-3"
+            className="bg-white text-[#202722] rounded-2xl p-5 border-2 border-dashed border-[#A8B9A9] shadow-xs flex flex-col items-center text-center space-y-3"
           >
-            <div className="w-full border-b border-slate-200 pb-2 flex items-center justify-between text-xs">
-              <div className="font-bold tracking-wider text-slate-900 uppercase text-[11px]">
-                FIND<span className="text-emerald-700">IT</span> · SYLHET
+            <div className="w-full border-b border-[#E8E6DF] pb-2 flex items-center justify-between text-[12px]">
+              <div className="font-semibold tracking-wider text-[#202722] uppercase">
+                FIND<span className="text-[#245B45]">IT</span> · SYLHET
               </div>
-              <span className="font-mono text-[10px] font-semibold bg-slate-100 px-2 py-0.5 rounded text-slate-700 tabular-nums">
+              <span className="font-mono text-[11px] font-semibold bg-[#F2F1ED] px-2 py-0.5 rounded text-[#202722]">
                 {tagCode}
               </span>
             </div>
 
-            <div className="bg-white p-2 rounded-lg border border-slate-200">
+            <div className="bg-white p-2 rounded-xl border border-[#E8E6DF]">
               {isGenerating ? (
-                <div className="w-48 h-48 flex items-center justify-center text-xs text-slate-400">
-                  Generating QR code...
+                <div className="w-48 h-48 flex items-center justify-center text-[12px] text-[#747B75]">
+                  Generating secure QR code...
                 </div>
               ) : qrDataUrl ? (
                 <img
                   src={qrDataUrl}
                   alt={`QR for ${item.title}`}
-                  className="w-48 h-48 object-contain"
+                  className="w-48 h-48 object-contain rounded-lg"
                 />
               ) : null}
             </div>
 
-            <div className="w-full text-left space-y-1 pt-2 border-t border-slate-200">
-              <div className="font-bold text-sm text-slate-900 line-clamp-1">
+            <div className="w-full text-left space-y-1 pt-2 border-t border-[#E8E6DF]">
+              <div className="font-headline font-semibold text-[16px] text-[#202722] line-clamp-1">
                 {item.title}
               </div>
-              <div className="text-[11px] text-slate-600 flex items-center gap-1.5">
-                <Tag className="w-3 h-3 text-slate-500 shrink-0" />
+              <div className="text-[12px] text-[#58605B] flex items-center gap-1.5">
+                <Tag className="w-3.5 h-3.5 text-[#245B45] shrink-0" />
                 <span className="capitalize font-medium">{item.category || "General"}</span>
                 {item.primaryColor && (
-                  <span className="text-slate-500">· {item.primaryColor}</span>
+                  <span className="text-[#747B75]">· {item.primaryColor}</span>
                 )}
               </div>
-              <div className="text-[11px] text-slate-600 flex items-center gap-1.5">
-                <MapPin className="w-3 h-3 text-slate-500 shrink-0" />
+              <div className="text-[12px] text-[#58605B] flex items-center gap-1.5 line-clamp-1">
+                <MapPin className="w-3.5 h-3.5 text-[#245B45] shrink-0" />
                 <span className="truncate">{locationName}</span>
               </div>
             </div>
 
-            <div className="w-full pt-2 border-t border-slate-200 text-[10px] text-slate-500 leading-tight">
-              Scan to verify intake record or initiate ownership claim.
+            <div className="w-full pt-2 border-t border-[#E8E6DF] text-[11px] text-[#747B75] leading-tight">
+              Scan with your phone camera to view item details or submit a claim.
             </div>
           </div>
-
-          {printNotice && (
-            <div className="p-2.5 rounded-lg bg-[#101311] border border-[#45B58A]/35 text-xs text-[#45B58A]">
-              {printNotice}
-            </div>
-          )}
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-4 border-t border-[#252E27] bg-[#121614] flex items-center justify-between gap-3">
+        <div className="px-6 py-4 border-t border-[#E8E6DF] bg-white flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={handleDownload}
             disabled={!qrDataUrl}
-            className="px-3.5 py-2 rounded-lg border border-[#252E27] bg-[#161B18] hover:border-[#38473C] text-xs font-medium text-[#F3F4EF] transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            className="px-3.5 py-2 rounded-lg border border-[#E8E6DF] bg-white hover:bg-[#F2F1ED] text-[12px] font-medium text-[#202722] transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
-            <Download className="w-3.5 h-3.5 text-[#45B58A]" />
-            <span>Save PNG</span>
+            <Download className="w-3.5 h-3.5 text-[#245B45]" />
+            <span>Download PNG</span>
           </button>
 
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 rounded-lg text-xs font-medium text-[#9AA49C] hover:text-[#F3F4EF] hover:bg-[#1C231E] transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-lg text-[12px] font-medium text-[#58605B] hover:text-[#202722] hover:bg-[#F2F1ED] transition cursor-pointer"
             >
               Close
             </button>
@@ -220,10 +205,10 @@ export default function QrCodeModal({ isOpen, onClose, item }: QrCodeModalProps)
               type="button"
               onClick={handlePrint}
               disabled={!qrDataUrl}
-              className="px-4 py-2 rounded-lg bg-[#45B58A] hover:bg-[#3CA37C] text-[#0D120F] text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              className="px-4 py-2 rounded-lg bg-[#245B45] hover:bg-[#202722] text-white text-[12px] font-medium transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>Print Tag</span>
+              <span>Print Slip</span>
             </button>
           </div>
         </div>

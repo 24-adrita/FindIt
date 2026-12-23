@@ -307,10 +307,12 @@ router.get("/benchmark/summary", (req, res) => {
     const irResultsPath = path.resolve(__dirname, "../../../ai-service/tests/ir_evaluation_results.json");
     const evalResultsPath = path.resolve(__dirname, "../../../ai-service/tests/evaluation_results.json");
     const realValPath = path.resolve(__dirname, "../../../dataset/real_validation_100/validation_results.json");
+    const realEvalPath = path.resolve(__dirname, "../../../research/results/real_evaluation.json");
 
     let irData = null;
     let evalData = null;
     let realValData = null;
+    let realEvalData = null;
 
     if (fs.existsSync(irResultsPath)) {
       try {
@@ -330,12 +332,27 @@ router.get("/benchmark/summary", (req, res) => {
       } catch (e) {}
     }
 
+    if (fs.existsSync(realEvalPath)) {
+      try {
+        realEvalData = JSON.parse(fs.readFileSync(realEvalPath, "utf-8"));
+      } catch (e) {}
+    }
+
+    const hardFullGallery = realEvalData?.settings?.hard?.full_gallery_250 || {};
+    const hardTestSplit = realEvalData?.settings?.hard?.test || {};
+    const hardMultimodal = hardFullGallery["Multimodal (initial weights)"] || {};
+    const hardTestMultimodal = hardTestSplit["Multimodal (initial weights)"] || {};
+
     const payload = {
       success: true,
       datasetInfo: {
-        totalPairs: irData?.dataset?.totalPairs || 350,
-        positiveGroundTruthPairs: irData?.dataset?.positiveGroundTruthPairs || 175,
-        candidatePoolSize: irData?.dataset?.candidatePoolSize || 350,
+        totalPairs: realValData?.total_pairs || 100,
+        positiveGroundTruthPairs: realValData?.positive_pairs || 10,
+        researchItemsCount: 500,
+        researchLostQueries: 250,
+        researchFoundGallery: 250,
+        researchSplitCounts: { train: 350, validation: 74, test: 76 },
+        syntheticPairsCount: irData?.dataset?.totalPairs || 350,
         categoriesCount: 8,
         vectorDimensions: {
           visualOpenCLIP: 512,
@@ -343,41 +360,54 @@ router.get("/benchmark/summary", (req, res) => {
         },
       },
       weightsComparison: {
-        baseline: irData?.weights?.baseline || {
+        baseline: {
           visual: 0.40,
           textual: 0.25,
           location: 0.15,
           time: 0.10,
           attribute: 0.10,
         },
-        tuned: evalData?.grid_search?.best_tuned_weights || {
+        tuned: realValData?.weights_used || {
           visual: 0.20,
-          textual: 0.40,
-          location: 0.10,
-          time: 0.05,
-          attribute: 0.25,
+          textual: 0.30,
+          location: 0.15,
+          time: 0.15,
+          attribute: 0.20,
         },
-        simplexEvaluationsCount: 715,
+        researchThreeFactorTuned: realEvalData?.settings?.hard?.tuned_weights_normalised || {
+          visual: 0.30,
+          textual: 0.40,
+          attribute: 0.30,
+        },
+        simplexEvaluationsCount: 231,
         tuningRationale:
-          "Empirical grid search on the validation set showed textual semantics (0.40) and structured attributes (0.25) provide higher discriminative stability across varied lighting, phone cameras, and viewing angles than raw visual similarity alone.",
+          "Production uses balanced 5-factor weights (0.20/0.30/0.15/0.15/0.20) from ai-service/src/config.py. On the 500-item Open Images benchmark (where location & time are unknown), 3-factor validation grid search over 231 simplex vectors yielded 0.30/0.40/0.30, tying initial weights across all retrieval metrics while confirming multimodal fusion outperforms any single modality.",
       },
-      irMetrics: irData?.fullDatasetEvaluation?.baseline || {
-        mrr: 1.0,
-        recallAt1: 100.0,
-        precisionAt1: 100.0,
-        recallAt3: 100.0,
-        precisionAt3: 33.33,
-        recallAt5: 100.0,
-        precisionAt5: 20.0,
+      irMetrics: {
+        mrr: hardMultimodal.MRR ?? 0.9861,
+        recallAt1: Number(((hardMultimodal["R@1"] ?? 0.976) * 100).toFixed(1)),
+        precisionAt1: Number(((hardMultimodal["P@1"] ?? 0.976) * 100).toFixed(1)),
+        recallAt3: Number(((hardMultimodal["R@3"] ?? 0.996) * 100).toFixed(1)),
+        precisionAt3: Number(((hardMultimodal["P@3"] ?? 0.332) * 100).toFixed(2)),
+        recallAt5: Number(((hardMultimodal["R@5"] ?? 1.0) * 100).toFixed(1)),
+        precisionAt5: Number(((hardMultimodal["P@5"] ?? 0.2) * 100).toFixed(2)),
+        recallAt10: Number(((hardMultimodal["R@10"] ?? 1.0) * 100).toFixed(1)),
+        precisionAt10: Number(((hardMultimodal["P@10"] ?? 0.1) * 100).toFixed(2)),
+        nQueries: hardMultimodal.n_queries ?? 250,
+        testSplit: {
+          nQueries: hardTestMultimodal.n_queries ?? 38,
+          mrr: hardTestMultimodal.MRR ?? 1.0,
+          recallAt1: Number(((hardTestMultimodal["R@1"] ?? 1.0) * 100).toFixed(1)),
+          precisionAt1: Number(((hardTestMultimodal["P@1"] ?? 1.0) * 100).toFixed(1)),
+          recallAt3: Number(((hardTestMultimodal["R@3"] ?? 1.0) * 100).toFixed(1)),
+          precisionAt3: Number(((hardTestMultimodal["P@3"] ?? 0.3333) * 100).toFixed(2)),
+          recallAt5: Number(((hardTestMultimodal["R@5"] ?? 1.0) * 100).toFixed(1)),
+          precisionAt5: Number(((hardTestMultimodal["P@5"] ?? 0.2) * 100).toFixed(2)),
+        },
       },
-      thresholdSensitivity: evalData?.threshold_sensitivity || [
-        { threshold: 0.45, precision: 0.5769, recall: 1.0, f1_score: 0.7317, tp: 15, fp: 11, tn: 4, fn: 0 },
-        { threshold: 0.50, precision: 0.6000, recall: 1.0, f1_score: 0.7500, tp: 15, fp: 10, tn: 5, fn: 0 },
-        { threshold: 0.55, precision: 0.6250, recall: 1.0, f1_score: 0.7692, tp: 15, fp: 9, tn: 6, fn: 0 },
-        { threshold: 0.60, precision: 0.6522, recall: 1.0, f1_score: 0.7895, tp: 15, fp: 8, tn: 7, fn: 0 },
-        { threshold: 0.65, precision: 0.8824, recall: 1.0, f1_score: 0.9375, tp: 15, fp: 2, tn: 13, fn: 0 },
-        { threshold: 0.70, precision: 0.9375, recall: 1.0, f1_score: 0.9677, tp: 15, fp: 1, tn: 14, fn: 0 },
-      ],
+      ablationStudy: realEvalData?.settings?.hard?.full_gallery_250 || null,
+      ablationTestSplit: realEvalData?.settings?.hard?.test || null,
+      thresholdSensitivity: realValData?.threshold_sensitivity || evalData?.threshold_sensitivity || [],
       efficiencyGuards: {
         embeddingCaching:
           "Precomputed OpenCLIP and Sentence Transformers dense embeddings are permanently stored in MongoDB item documents (imageEmbedding: [512], textEmbedding: [384]). Re-inference is 0ms for cached items.",
@@ -387,6 +417,7 @@ router.get("/benchmark/summary", (req, res) => {
           "When photos are absent, visual weight dynamically re-normalizes to text, location, and attributes; matching degrades gracefully without runtime exceptions.",
       },
       realValidationData: realValData,
+      syntheticPipelineMetrics: irData?.fullDatasetEvaluation?.baseline || null,
     };
 
     return res.status(200).json(payload);
@@ -625,6 +656,194 @@ function setCachedMatches(key, data) {
   matchCache.set(key, { timestamp: Date.now(), data });
 }
 
+const DEFAULT_FALLBACK_WEIGHTS = {
+  visual: 0.2,
+  textual: 0.3,
+  location: 0.15,
+  time: 0.15,
+  attribute: 0.2,
+};
+
+function cosineSimilarityVec(vecA, vecB) {
+  if (!Array.isArray(vecA) || !Array.isArray(vecB) || vecA.length === 0 || vecA.length !== vecB.length) {
+    return null;
+  }
+  let dot = 0;
+  let normA = 0;
+  let normB = 0;
+  for (let i = 0; i < vecA.length; i++) {
+    dot += vecA[i] * vecB[i];
+    normA += vecA[i] * vecA[i];
+    normB += vecB[i] * vecB[i];
+  }
+  if (normA === 0 || normB === 0) return 0;
+  return Math.max(0, Math.min(1, dot / (Math.sqrt(normA) * Math.sqrt(normB))));
+}
+
+function tokenizeText(str) {
+  const stop = new Set([
+    "the", "and", "for", "with", "from", "this", "that", "have", "has", "was",
+    "near", "lost", "found", "item", "report", "very", "some",
+  ]);
+  const words = (str || "").toLowerCase().match(/[a-z0-9]{3,}/g) || [];
+  return new Set(words.filter((w) => !stop.has(w)));
+}
+
+async function computeFallbackMatches(lostItem, topK = 5, customWeights = null) {
+  const weights = { ...DEFAULT_FALLBACK_WEIGHTS, ...(customWeights || {}) };
+  const candidates = await ItemReport.find({ type: "found", status: "active" })
+    .select("-secretVerificationDetail -submitterEmail -submitterPhone -submitterStudentId")
+    .lean();
+
+  const lostTokens = tokenizeText(
+    `${lostItem.title || ""} ${lostItem.description || ""} ${lostItem.brand || ""} ${lostItem.uniqueMarks || ""}`
+  );
+  const lostZone = (lostItem.location?.campusZone || "").trim().toLowerCase();
+  const lostSpec = tokenizeText(lostItem.location?.specificLocation || "");
+  const lostTime = lostItem.dateTime ? new Date(lostItem.dateTime).getTime() : null;
+
+  const scored = candidates.map((cand) => {
+    const visual = cosineSimilarityVec(lostItem.imageEmbedding, cand.imageEmbedding);
+
+    const candTokens = tokenizeText(
+      `${cand.title || ""} ${cand.description || ""} ${cand.brand || ""} ${cand.uniqueMarks || ""}`
+    );
+    const sharedKeywords = [...lostTokens].filter((t) => candTokens.has(t)).sort();
+    let textual = cosineSimilarityVec(lostItem.textEmbedding, cand.textEmbedding);
+    if (textual === null) {
+      const unionSize = new Set([...lostTokens, ...candTokens]).size;
+      textual = unionSize > 0 ? Math.min(1, (sharedKeywords.length / unionSize) * 1.6) : 0;
+    }
+
+    const candZone = (cand.location?.campusZone || "").trim().toLowerCase();
+    const candSpec = tokenizeText(cand.location?.specificLocation || "");
+    let location = null;
+    if (lostZone || candZone || lostSpec.size > 0 || candSpec.size > 0) {
+      let locScore = 0;
+      if (lostZone && candZone) {
+        locScore += lostZone === candZone ? 0.7 : 0.15;
+      } else if (lostZone || candZone) {
+        locScore += 0.3;
+      }
+      if (lostSpec.size > 0 && candSpec.size > 0) {
+        const specOverlap = [...lostSpec].filter((w) => candSpec.has(w)).length;
+        const specUnion = new Set([...lostSpec, ...candSpec]).size;
+        locScore += Math.min(0.3, (specOverlap / specUnion) * 0.4);
+      }
+      location = Math.min(1, locScore);
+    }
+
+    let time = null;
+    const candTime = cand.dateTime ? new Date(cand.dateTime).getTime() : null;
+    if (lostTime && candTime && !Number.isNaN(lostTime) && !Number.isNaN(candTime)) {
+      const deltaDays = Math.abs(candTime - lostTime) / (1000 * 60 * 60 * 24);
+      time = Math.max(0, Math.min(1, Math.exp(-0.1 * deltaDays)));
+    }
+
+    let attrScore = 0;
+    const catA = (lostItem.category || "").toLowerCase();
+    const catB = (cand.category || "").toLowerCase();
+    if (catA && catB) {
+      attrScore += catA === catB ? 0.5 : catA === "other" || catB === "other" ? 0.2 : 0;
+    } else {
+      attrScore += 0.25;
+    }
+    const brandA = (lostItem.brand || "").trim().toLowerCase();
+    const brandB = (cand.brand || "").trim().toLowerCase();
+    if (brandA && brandB && brandA !== "none" && brandB !== "none") {
+      attrScore += brandA === brandB ? 0.25 : 0;
+    } else if (!brandA && !brandB) {
+      attrScore += 0.15;
+    } else {
+      attrScore += 0.1;
+    }
+    const colA = (lostItem.primaryColor || "").trim().toLowerCase();
+    const colB = (cand.primaryColor || "").trim().toLowerCase();
+    if (colA && colB && colA === colB) {
+      attrScore += 0.25;
+    }
+    const attribute = Math.min(1, attrScore);
+
+    const scores = { visual, textual, location, time, attribute };
+    const available = Object.keys(scores).filter((k) => scores[k] !== null);
+    const unavailable = Object.keys(scores).filter((k) => scores[k] === null);
+    const weightSum = available.reduce((sum, k) => sum + (weights[k] || 0), 0) || 1;
+
+    const effectiveWeights = {};
+    let total = 0;
+    for (const k of available) {
+      const normW = (weights[k] || 0) / weightSum;
+      effectiveWeights[k] = Number(normW.toFixed(4));
+      total += normW * scores[k];
+    }
+    const matchScore = Number((Math.max(0, Math.min(1, total)) * 100).toFixed(1));
+
+    const reasons = [];
+    if (visual !== null && visual >= 0.7) reasons.push(`photo similarity (${Math.round(visual * 100)}%)`);
+    if (textual !== null && textual >= 0.5) reasons.push(`similar description (${Math.round(textual * 100)}%)`);
+    if (location !== null && location >= 0.7) reasons.push(`same area (${cand.location?.campusZone || "Sylhet"})`);
+    if (attribute >= 0.7) reasons.push(`matching ${cand.category?.replace("_", " ") || "details"}`);
+    if (reasons.length === 0) reasons.push("general category and report compatibility");
+
+    const visualCues = [];
+    if (catA && catA === catB) visualCues.push(`Same category: ${cand.category.replace("_", " ")}`);
+    if (colA && colA === colB) visualCues.push(`Same color: ${cand.primaryColor}`);
+    if (brandA && brandA === brandB && brandA !== "none") visualCues.push(`Brand: ${cand.brand}`);
+    if (sharedKeywords.length > 0) visualCues.push(`Keywords: ${sharedKeywords.slice(0, 4).join(", ")}`);
+
+    return {
+      itemId: String(cand._id),
+      title: cand.title,
+      category: cand.category || "other",
+      brand: cand.brand || "",
+      primaryColor: cand.primaryColor || "",
+      campusZone: cand.location?.campusZone || "",
+      specificLocation: cand.location?.specificLocation || "",
+      dateTime: cand.dateTime ? new Date(cand.dateTime).toISOString() : "",
+      imageUrls: cand.imageUrls || [],
+      matchScore,
+      matchScoreNormalized: Number((matchScore / 100).toFixed(4)),
+      scoreBreakdown: {
+        visual: visual !== null ? Number(visual.toFixed(4)) : null,
+        textual: textual !== null ? Number(textual.toFixed(4)) : null,
+        location: location !== null ? Number(location.toFixed(4)) : null,
+        time: time !== null ? Number(time.toFixed(4)) : null,
+        attribute: Number(attribute.toFixed(4)),
+      },
+      subScores: {
+        visual: visual !== null ? Number((visual * 100).toFixed(1)) : null,
+        textual: textual !== null ? Number((textual * 100).toFixed(1)) : null,
+        location: location !== null ? Number((location * 100).toFixed(1)) : null,
+        time: time !== null ? Number((time * 100).toFixed(1)) : null,
+        attribute: Number((attribute * 100).toFixed(1)),
+      },
+      effectiveWeights,
+      availableModalities: available,
+      unavailableModalities: unavailable,
+      explanation: `Match score ${matchScore}% based on: ${reasons.join(", ")}.`,
+      visualCues,
+      textualCues: sharedKeywords.length > 0 ? [`Shared words: ${sharedKeywords.slice(0, 5).join(", ")}`] : [],
+      topKeywordsShared: sharedKeywords.slice(0, 8),
+      status: cand.status || "active",
+      verificationNotice: "Ownership must be verified by staff before handover.",
+    };
+  });
+
+  scored.sort((a, b) => b.matchScore - a.matchScore);
+  const topMatches = scored.slice(0, Math.max(1, Math.min(topK, 20)));
+
+  return {
+    success: true,
+    sourceItemId: String(lostItem._id),
+    sourceItemTitle: lostItem.title,
+    totalCandidatesEvaluated: candidates.length,
+    matchesReturned: topMatches.length,
+    matches: topMatches,
+    fallbackMode: true,
+    message: "Matched using cached database vectors and item metadata.",
+  };
+}
+
 /**
  * @route   GET /api/items/:id/matches
  * @desc    Proxy matching request to the FastAPI AI service (OpenCLIP + S-BERT) with in-memory TTL caching
@@ -695,15 +914,13 @@ router.get("/:id/matches", async (req, res) => {
       const aiResponse = await response.json();
 
       if (!response.ok) {
-        return res.status(response.status).json({
-          success: false,
-          message: aiResponse.detail || "AI matching service encountered an error.",
-        });
+        throw new Error(aiResponse.detail || `AI service returned HTTP ${response.status}`);
       }
 
       // Cache successful response in memory
       setCachedMatches(cacheKey, aiResponse);
       res.setHeader("X-Cache", "MISS");
+      res.setHeader("X-Match-Engine", "fastapi-ai");
 
       // Check for High-Confidence AI Match Alerts (threshold >= 70%)
       if (item.submitterId && Array.isArray(aiResponse.matches)) {
@@ -765,12 +982,12 @@ router.get("/:id/matches", async (req, res) => {
 
       return res.status(200).json(aiResponse);
     } catch (fetchErr) {
-      console.error("❌ Failed to reach FastAPI AI service:", fetchErr.message);
-      return res.status(503).json({
-        success: false,
-        message:
-          "The Multimodal AI Matching Service (FastAPI) is currently offline or unreachable. Please verify it is running on port 8001.",
-      });
+      console.warn("⚠️ FastAPI AI service unreachable, using Express fallback matcher:", fetchErr.message);
+      const fallbackResponse = await computeFallbackMatches(item, topK, customWeights);
+      setCachedMatches(cacheKey, fallbackResponse);
+      res.setHeader("X-Cache", "MISS");
+      res.setHeader("X-Match-Engine", "backend-fallback");
+      return res.status(200).json(fallbackResponse);
     }
   } catch (error) {
     console.error("❌ Error in matches proxy route:", error);

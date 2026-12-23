@@ -6,13 +6,12 @@ import dynamic from "next/dynamic";
 import {
   Search,
   MapPin,
-  Clock,
+  Calendar,
   HelpCircle,
   RefreshCw,
   AlertCircle,
   Sparkles,
   CheckCircle2,
-  LayoutGrid,
   Laptop,
   CreditCard,
   BookOpen,
@@ -24,16 +23,19 @@ import {
   X,
   ArrowRight,
   ShieldCheck,
+  LayoutGrid,
+  Map as MapIcon,
 } from "lucide-react";
-import { StoredItemReport, CAMPUS_LOCATIONS } from "../types/item";
+import { StoredItemReport, formatSylhetLocation } from "../types/item";
 import { resolveImageUrl } from "../services/api";
 import SafeItemImage from "./SafeItemImage";
+import ScrollReveal from "./ScrollReveal";
 
 const CampusMapView = dynamic(() => import("./CampusMapView"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-[480px] bg-white rounded-2xl flex items-center justify-center text-slate-600 text-sm border border-[#252E27]">
-      Loading Sylhet interactive map...
+    <div className="w-full h-[480px] bg-[#F2F1ED] rounded-2xl flex items-center justify-center text-[#58605B] text-[14px] border border-[#E8E6DF]">
+      Loading Sylhet Interactive Map...
     </div>
   ),
 });
@@ -50,7 +52,6 @@ interface RecentItemsListProps {
   externalCategory?: string;
   externalType?: "all" | "lost" | "found";
   externalViewMode?: "grid" | "map";
-  onViewModeChange?: (mode: "grid" | "map") => void;
 }
 
 export default function RecentItemsList({
@@ -65,7 +66,6 @@ export default function RecentItemsList({
   externalCategory,
   externalType,
   externalViewMode,
-  onViewModeChange,
 }: RecentItemsListProps) {
   const DEFAULT_PAGE_SIZE = 6;
   const [filterType, setFilterType] = useState<"all" | "lost" | "found">(externalType || "all");
@@ -74,6 +74,7 @@ export default function RecentItemsList({
   const [viewMode, setViewMode] = useState<"grid" | "map">(externalViewMode || "grid");
   const [visibleCount, setVisibleCount] = useState<number>(DEFAULT_PAGE_SIZE);
 
+  // Sync external filters
   const [prevExternalSearch, setPrevExternalSearch] = useState(externalSearch);
   if (externalSearch !== prevExternalSearch) {
     setPrevExternalSearch(externalSearch);
@@ -98,6 +99,7 @@ export default function RecentItemsList({
     if (externalViewMode !== undefined) setViewMode(externalViewMode);
   }
 
+  // Reset pagination count on filter change
   const filterKey = `${searchQuery}|${selectedCategory}|${filterType}`;
   const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
   if (filterKey !== prevFilterKey) {
@@ -106,50 +108,7 @@ export default function RecentItemsList({
   }
 
   const formatLocationName = (locationIdOrName?: string) => {
-    if (!locationIdOrName) return "Sylhet Metropolitan";
-    const raw = locationIdOrName.trim();
-
-    const knownMap: Record<string, string> = {
-      syl_zinda: "Zindabazar Point",
-      syl_amber: "Amberkhana Stand",
-      syl_bandar: "Bandarbazar / Court Point",
-      syl_mu: "Metropolitan University",
-      syl_sust: "SUST Campus Hub",
-      syl_rail_bus: "Kadamtali Transit Hub",
-      syl_shibganj: "Shibganj / Tilagarh",
-      syl_osmani_med: "Osmani Medical College",
-      syl_dargah: "Shah Jalal Dargah",
-      syl_upashahar: "Shahjalal Upashahar",
-      syl_airport: "Osmani Airport (ZIA)",
-      lib_main: "Central University Library",
-      sci_eng: "Science & Engineering Complex",
-      dining_hall: "Campus Cafeteria",
-      stu_union: "Central Community Hub",
-      sports_rec: "Sports & Recreation Center",
-      dorm_east: "East Residence Halls",
-      dorm_west: "West Residence Halls",
-      auditorium: "Grand Auditorium",
-      admin_bldg: "Admin Registrar Building",
-      bus_stop: "Campus Shuttle Stop",
-    };
-
-    if (knownMap[raw.toLowerCase()]) {
-      return knownMap[raw.toLowerCase()];
-    }
-
-    const found = CAMPUS_LOCATIONS.find(
-      (l) => l.id.toLowerCase() === raw.toLowerCase() || l.name.toLowerCase() === raw.toLowerCase()
-    );
-    if (found) {
-      return found.name.split(" (")[0];
-    }
-
-    if (raw.startsWith("syl_")) {
-      const clean = raw.replace("syl_", "");
-      return clean.charAt(0).toUpperCase() + clean.slice(1) + " Hub";
-    }
-
-    return raw;
+    return formatSylhetLocation(locationIdOrName);
   };
 
   const formatReportDate = (dateTimeVal?: string | Date) => {
@@ -159,9 +118,11 @@ export default function RecentItemsList({
       if (isNaN(d.getTime())) {
         return typeof dateTimeVal === "string" ? dateTimeVal.slice(0, 10) : "Recently";
       }
+
       return d.toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
+        year: "numeric",
       });
     } catch {
       return "Recently";
@@ -171,31 +132,25 @@ export default function RecentItemsList({
   const getCategoryMeta = (cat?: string) => {
     switch (cat?.toLowerCase()) {
       case "electronics":
-        return { label: "Electronics", icon: <Laptop className="w-5 h-5 text-[#45B58A]" /> };
+        return { label: "Electronics", icon: <Laptop className="w-5 h-5 text-[#245B45]" /> };
       case "id_cards":
-        return { label: "ID & Docs", icon: <CreditCard className="w-5 h-5 text-[#45B58A]" /> };
+        return { label: "ID & Docs", icon: <CreditCard className="w-5 h-5 text-[#245B45]" /> };
       case "books_notes":
-        return { label: "Books & Notes", icon: <BookOpen className="w-5 h-5 text-[#45B58A]" /> };
+        return { label: "Books & Notes", icon: <BookOpen className="w-5 h-5 text-[#245B45]" /> };
       case "bags_wallets":
-        return { label: "Wallets & Bags", icon: <Briefcase className="w-5 h-5 text-[#45B58A]" /> };
+        return { label: "Wallets & Bags", icon: <Briefcase className="w-5 h-5 text-[#245B45]" /> };
       case "bottles_accessories":
-        return { label: "Accessories", icon: <Coffee className="w-5 h-5 text-[#45B58A]" /> };
+        return { label: "Accessories", icon: <Coffee className="w-5 h-5 text-[#245B45]" /> };
       case "keys":
-        return { label: "Keys", icon: <Key className="w-5 h-5 text-[#45B58A]" /> };
+        return { label: "Keys", icon: <Key className="w-5 h-5 text-[#245B45]" /> };
       case "clothing":
-        return { label: "Clothing", icon: <Shirt className="w-5 h-5 text-[#45B58A]" /> };
+        return { label: "Clothing", icon: <Shirt className="w-5 h-5 text-[#245B45]" /> };
       default:
-        return { label: "Belonging", icon: <Tag className="w-5 h-5 text-[#45B58A]" /> };
+        return { label: "Belonging", icon: <Tag className="w-5 h-5 text-[#245B45]" /> };
     }
   };
 
   const filteredItems = items.filter((item) => {
-    const rawUrl =
-      (item.imageUrls && item.imageUrls.length > 0 && item.imageUrls[0]) ||
-      (item.images && item.images.length > 0 && item.images[0].previewUrl) ||
-      null;
-    if (!rawUrl || typeof rawUrl !== "string" || rawUrl.trim() === "") return false;
-
     const itemType = (item.type || item.reportType || "lost").toLowerCase();
     const matchesType = filterType === "all" || itemType === filterType;
 
@@ -221,8 +176,8 @@ export default function RecentItemsList({
   const displayedItems = filteredItems.slice(0, visibleCount);
   const hasMore = visibleCount < filteredItems.length;
 
-  const CATEGORY_OPTIONS = [
-    { id: "all", label: "All Items" },
+  const CATEGORY_PILLS = [
+    { id: "all", label: "All Categories" },
     { id: "electronics", label: "Electronics" },
     { id: "bags_wallets", label: "Wallets & Bags" },
     { id: "id_cards", label: "ID Cards" },
@@ -230,190 +185,191 @@ export default function RecentItemsList({
     { id: "bottles_accessories", label: "Accessories" },
     { id: "books_notes", label: "Books & Notes" },
     { id: "clothing", label: "Clothing" },
+    { id: "other", label: "Other" },
   ];
 
-  const activeCategories = CATEGORY_OPTIONS.filter(
-    (cat) => cat.id === "all" || items.some((it) => it.category === cat.id)
+  const activeCategories = CATEGORY_PILLS.filter(
+    (pill) => pill.id === "all" || items.some((it) => it.category === pill.id)
   );
 
   const lostCount = items.filter((i) => (i.type || i.reportType) === "lost").length;
   const foundCount = items.filter((i) => (i.type || i.reportType) === "found").length;
 
   return (
-    <section className="w-full py-4">
-      {/* Header & Controls */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-[#252E27]">
-        <div className="space-y-1">
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#F3F4EF] tracking-tight">
-            Lost &amp; Found Reports
-          </h2>
-          <p className="text-xs text-[#9AA49C] tabular-nums">
-            {isLive ? "Live in Sylhet" : "Local Preview"} &middot; {items.length} reports
-          </p>
-        </div>
+    <section className="w-full py-4 flex flex-col gap-6">
+      {/* 1. Section Header & Status Tabs + Grid/Map Toggle */}
+      <ScrollReveal>
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="font-display text-[28px] leading-[34px] lg:text-[40px] lg:leading-[48px] font-semibold tracking-[-0.4px] text-[#202722]">
+                Recent <span className="italic text-[#245B45]">Sylhet Reports</span>
+              </h2>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E4F5E4] text-[#002115] font-label text-[12px] font-medium tabular-nums">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#245B45]" aria-hidden="true" />
+                <span>{isLive ? `Live · ${items.length} reports` : `${items.length} reports`}</span>
+              </span>
+            </div>
+            <p className="font-body text-[14px] leading-[22px] text-[#58605B]">
+              Browse recently found and lost belongings verified across Sylhet with AI matching.
+            </p>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative w-full sm:w-56">
-            <Search className="w-3.5 h-3.5 text-[#6D7870] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Lost / Found Tabs */}
+            <div
+              role="tablist"
+              aria-label="Filter by item status"
+              className="inline-flex items-center p-1 rounded-lg bg-[#F2F1ED] border border-[#E8E6DF]"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={filterType === "all"}
+                onClick={() => setFilterType("all")}
+                className={`px-3.5 py-1.5 rounded-md font-label text-[12px] font-medium transition-colors duration-150 cursor-pointer tabular-nums ${
+                  filterType === "all"
+                    ? "bg-white text-[#202722] shadow-xs"
+                    : "text-[#58605B] hover:text-[#202722]"
+                }`}
+              >
+                All ({items.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={filterType === "found"}
+                onClick={() => setFilterType("found")}
+                className={`px-3.5 py-1.5 rounded-md font-label text-[12px] font-medium transition-colors duration-150 cursor-pointer tabular-nums ${
+                  filterType === "found"
+                    ? "bg-white text-[#245B45] shadow-xs"
+                    : "text-[#58605B] hover:text-[#202722]"
+                }`}
+              >
+                Found ({foundCount})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={filterType === "lost"}
+                onClick={() => setFilterType("lost")}
+                className={`px-3.5 py-1.5 rounded-md font-label text-[12px] font-medium transition-colors duration-150 cursor-pointer tabular-nums ${
+                  filterType === "lost"
+                    ? "bg-white text-[#996B1D] shadow-xs"
+                    : "text-[#58605B] hover:text-[#202722]"
+                }`}
+              >
+                Lost ({lostCount})
+              </button>
+            </div>
+
+            {/* Grid / Map Toggle */}
+            <div className="inline-flex items-center p-1 rounded-lg bg-[#F2F1ED] border border-[#E8E6DF]">
+              <button
+                type="button"
+                onClick={() => setViewMode("grid")}
+                aria-label="Grid view"
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-label text-[12px] font-medium transition-colors duration-150 cursor-pointer ${
+                  viewMode === "grid"
+                    ? "bg-white text-[#202722] shadow-xs"
+                    : "text-[#58605B] hover:text-[#202722]"
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Grid</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("map")}
+                aria-label="Map view"
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-label text-[12px] font-medium transition-colors duration-150 cursor-pointer ${
+                  viewMode === "map"
+                    ? "bg-white text-[#202722] shadow-xs"
+                    : "text-[#58605B] hover:text-[#202722]"
+                }`}
+              >
+                <MapIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Map</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </ScrollReveal>
+
+      {/* 2. Search & Category Filter Bar */}
+      <ScrollReveal delayMs={60}>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white border border-[#E8E6DF] rounded-2xl p-4 shadow-[0_2px_8px_rgba(32,39,34,0.03)]">
+          <div className="relative w-full lg:w-72 lg:min-w-[280px] shrink-0">
+            <Search
+              className="w-4 h-4 text-[#58605B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
             <input
-              type="text"
+              type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search items..."
-              className="w-full pl-8 pr-10 py-2 rounded-lg border border-[#252E27] bg-[#161B18] text-xs text-[#F3F4EF] placeholder:text-[#6D7870] linear-input-focus"
+              placeholder="Search item, brand, or zone..."
+              aria-label="Search lost and found items"
+              className="w-full pl-10 pr-8 py-2 rounded-lg bg-[#F7F6F2] border border-[#E8E6DF] text-[#202722] font-body text-[14px] placeholder:text-[#747B75] focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 focus:outline-none transition"
             />
-            {searchQuery ? (
+            {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6D7870] hover:text-[#F3F4EF] cursor-pointer"
                 aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#747B75] hover:text-[#202722] cursor-pointer p-0.5"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
-            ) : (
-              <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[#6D7870] pointer-events-none">
-                ⌘K
-              </span>
             )}
           </div>
 
-          {/* Type Filter */}
-          <div className="inline-flex items-center p-1 bg-[#161B18] rounded-lg border border-[#252E27] tabular-nums">
-            <button
-              type="button"
-              onClick={() => setFilterType("all")}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                filterType === "all"
-                  ? "bg-[#1C231E] text-[#F3F4EF]"
-                  : "text-[#9AA49C] hover:text-[#F3F4EF]"
-              }`}
-            >
-              All ({items.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilterType("lost")}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                filterType === "lost"
-                  ? "bg-amber-500/15 text-amber-300"
-                  : "text-[#9AA49C] hover:text-amber-300"
-              }`}
-            >
-              Lost ({lostCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilterType("found")}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                filterType === "found"
-                  ? "bg-[#45B58A] text-[#0D120F] font-semibold"
-                  : "text-[#9AA49C] hover:text-[#45B58A]"
-              }`}
-            >
-              Found ({foundCount})
-            </button>
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Category filters">
+            {activeCategories.map((pill) => {
+              const count =
+                pill.id === "all"
+                  ? items.length
+                  : items.filter((it) => it.category === pill.id).length;
+              const isSelected = selectedCategory === pill.id;
+
+              return (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(pill.id)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label text-[12px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                    isSelected
+                      ? "bg-[#245B45] text-white"
+                      : "bg-[#F2F1ED] text-[#58605B] border border-[#E8E6DF] hover:text-[#202722]"
+                  }`}
+                >
+                  <span>{pill.label}</span>
+                  <span
+                    className={`text-[11px] tabular-nums ${
+                      isSelected ? "text-white/80" : "text-[#747B75]"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-
-          {/* Grid / Map View Toggle */}
-          <div className="inline-flex items-center p-1 bg-[#161B18] rounded-lg border border-[#252E27]">
-            <button
-              type="button"
-              onClick={() => {
-                setViewMode("grid");
-                onViewModeChange?.("grid");
-              }}
-              className={`inline-flex items-center gap-1.5 py-1.5 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                viewMode === "grid"
-                  ? "bg-[#1C231E] text-[#F3F4EF]"
-                  : "text-[#6D7870] hover:text-[#F3F4EF]"
-              }`}
-              title="Card Grid View"
-              aria-label="Grid view"
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span>Grid</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setViewMode("map");
-                onViewModeChange?.("map");
-              }}
-              className={`inline-flex items-center gap-1.5 py-1.5 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                viewMode === "map"
-                  ? "bg-[#45B58A] text-[#0D120F] font-semibold"
-                  : "text-[#9AA49C] hover:text-[#F3F4EF]"
-              }`}
-              title="Interactive Map View"
-              aria-label="Map view"
-            >
-              <MapPin className="w-3.5 h-3.5" />
-              <span>Map</span>
-            </button>
-          </div>
-
-          {onRefresh && (
-            <button
-              type="button"
-              onClick={onRefresh}
-              disabled={isLoading}
-              title="Refresh reports"
-              aria-label="Refresh reports"
-              className="p-2 rounded-lg border border-[#252E27] bg-[#161B18] hover:border-[#38473C] text-[#9AA49C] hover:text-[#F3F4EF] transition-colors cursor-pointer disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-[#45B58A]" : ""}`} />
-            </button>
-          )}
         </div>
-      </div>
+      </ScrollReveal>
 
-      {/* Category Filter Strip */}
-      <div className="mt-5 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-          {activeCategories.map((cat) => {
-            const count =
-              cat.id === "all"
-                ? items.length
-                : items.filter((it) => it.category === cat.id).length;
-            const isSelected = selectedCategory === cat.id;
-
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 tabular-nums ${
-                  isSelected
-                    ? "bg-[#45B58A] text-[#0D120F] font-semibold"
-                    : "bg-[#161B18] text-[#9AA49C] border border-[#252E27] hover:border-[#38473C] hover:text-[#F3F4EF]"
-                }`}
-              >
-                <span>{cat.label}</span>
-                <span className={`text-[11px] ${isSelected ? "text-[#0D120F]/75" : "text-[#6D7870]"}`}>
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <span className="text-xs text-[#6D7870] shrink-0 hidden md:block tabular-nums">
-          Showing {Math.min(visibleCount, filteredItems.length)} of {filteredItems.length}
-        </span>
-      </div>
-
+      {/* Backend fallback notice */}
       {error && (
-        <div className="mt-4 p-3 rounded-xl bg-[#161B18] border border-[#252E27] text-[#9AA49C] text-xs flex items-center justify-between gap-3">
+        <div className="p-3.5 rounded-xl bg-white border border-[#E8E6DF] text-[#58605B] text-[13px] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-[#996B1D] shrink-0" />
             <span>Displaying local preview data. Live backend is currently unreachable.</span>
           </div>
           {onRefresh && (
             <button
               type="button"
               onClick={onRefresh}
-              className="px-3 py-1 bg-[#1C231E] hover:bg-[#252E27] text-[#F3F4EF] rounded-lg font-medium text-xs transition-colors cursor-pointer"
+              className="px-3 py-1 bg-[#F2F1ED] hover:bg-[#E8E6DF] text-[#202722] border border-[#E8E6DF] rounded-lg font-medium text-[12px] transition cursor-pointer"
             >
               Retry
             </button>
@@ -421,8 +377,9 @@ export default function RecentItemsList({
         </div>
       )}
 
+      {/* 3. Content Area: Map or Editorial Grid */}
       {viewMode === "map" ? (
-        <div className="mt-6">
+        <div>
           <CampusMapView
             items={filteredItems}
             onFindMatches={onFindMatches}
@@ -430,17 +387,17 @@ export default function RecentItemsList({
           />
         </div>
       ) : filteredItems.length === 0 ? (
-        <div className="mt-8 p-12 text-center rounded-2xl border border-[#252E27] bg-[#161B18]">
-          <div className="w-11 h-11 rounded-xl bg-[#101311] border border-[#252E27] flex items-center justify-center mx-auto mb-3">
-            <HelpCircle className="w-5 h-5 text-[#45B58A]" />
+        <div className="p-12 text-center rounded-2xl border border-[#E8E6DF] bg-white shadow-xs">
+          <div className="w-12 h-12 rounded-2xl bg-[#F2F1ED] border border-[#E8E6DF] flex items-center justify-center mx-auto mb-3 text-[#245B45]">
+            <HelpCircle className="w-6 h-6" />
           </div>
-          <h4 className="font-display text-base font-semibold text-[#F3F4EF]">
+          <h4 className="font-headline text-[20px] font-semibold text-[#202722]">
             No matching reports found
           </h4>
-          <p className="text-xs text-[#9AA49C] mt-1 max-w-sm mx-auto">
+          <p className="font-body text-[14px] text-[#58605B] mt-1 max-w-sm mx-auto">
             Try adjusting your search query, selecting another category, or resetting filters.
           </p>
-          <div className="mt-4">
+          <div className="mt-5">
             <button
               type="button"
               onClick={() => {
@@ -448,17 +405,17 @@ export default function RecentItemsList({
                 setSelectedCategory("all");
                 setFilterType("all");
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1C231E] hover:bg-[#252E27] text-[#F3F4EF] font-medium text-xs border border-[#252E27] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#F2F1ED] hover:bg-[#E8E6DF] text-[#202722] font-label text-[13px] font-medium border border-[#E8E6DF] transition cursor-pointer"
             >
-              <RefreshCw className="w-3.5 h-3.5 text-[#45B58A]" />
-              Reset Filters
+              <RefreshCw className="w-3.5 h-3.5 text-[#245B45]" />
+              <span>Reset All Filters</span>
             </button>
           </div>
         </div>
       ) : (
         <div className="space-y-8">
-          <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {displayedItems.map((item) => {
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+            {displayedItems.map((item, index) => {
               const isLost = (item.type || item.reportType) === "lost";
               const rawUrl =
                 (item.imageUrls && item.imageUrls.length > 0 && item.imageUrls[0]) ||
@@ -477,12 +434,15 @@ export default function RecentItemsList({
               const hasValidBrand = rawBrand && !/^none$/i.test(rawBrand);
               const rawColor = item.primaryColor?.trim() || "";
               const hasValidColor = rawColor && !/^none$/i.test(rawColor);
-              const itemSubtitle =
-                [hasValidBrand ? rawBrand : null, hasValidColor ? rawColor : null]
-                  .filter(Boolean)
-                  .join(" · ") || categoryMeta.label;
+              const metaLine = [
+                categoryMeta.label,
+                hasValidBrand ? rawBrand : null,
+                hasValidColor ? rawColor : null,
+              ]
+                .filter(Boolean)
+                .join(" · ");
 
-              const handleCardClick = () => {
+              const handlePrimaryAction = () => {
                 if (isLost && onFindMatches) {
                   onFindMatches(item);
                 } else if (!isLost && item.status !== "claimed" && onClaimItem) {
@@ -493,112 +453,130 @@ export default function RecentItemsList({
               return (
                 <article
                   key={displayId}
-                  onClick={handleCardClick}
-                  className="group rounded-2xl border border-[#252E27] bg-[#161B18] hover:border-[#38473C] hover:bg-[#19201B] transition-colors overflow-hidden flex flex-col justify-between cursor-pointer"
+                  onClick={handlePrimaryAction}
+                  className="editorial-card group h-full rounded-2xl overflow-hidden flex flex-col justify-between cursor-pointer"
                 >
                   <div>
-                    <div className="relative h-48 bg-[#101311] overflow-hidden flex items-center justify-center">
+                    <div className="relative aspect-[4/3] w-full bg-[#F2F1ED] overflow-hidden">
                       <SafeItemImage
                         src={imageUrl}
                         alt={item.title}
-                        eager={true}
-                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                        eager={index < 6}
+                        containerClassName="w-full h-full"
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                         fallback={
-                          <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-[#121613]">
-                            <span className="p-3 rounded-xl bg-[#161B18] border border-[#252E27]">
+                          <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-[#F2F1ED]">
+                            <div className="p-3 rounded-xl bg-white border border-[#E8E6DF] shadow-xs">
                               {categoryMeta.icon}
-                            </span>
-                            <span className="text-[11px] font-medium text-[#6D7870]">
-                              {categoryMeta.label}
+                            </div>
+                            <span className="text-[11px] font-medium text-[#747B75] uppercase tracking-wider">
+                              Verified Report
                             </span>
                           </div>
                         }
                       />
 
-                      <div className="absolute top-3 left-3 z-10">
+                      {/* Status Badge */}
+                      <span
+                        role="status"
+                        className={`absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label text-[12px] leading-[14px] font-medium shadow-xs ${
+                          isLost
+                            ? "bg-[#FFEFD6] text-[#261900]"
+                            : "bg-[#E4F5E4] text-[#002115]"
+                        }`}
+                      >
                         <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold ${
-                            isLost
-                              ? "bg-[#101311]/85 text-amber-300 border border-amber-500/35"
-                              : "bg-[#101311]/85 text-[#45B58A] border border-[#45B58A]/40"
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            isLost ? "bg-[#B89B63]" : "bg-[#245B45]"
                           }`}
-                        >
-                          {isLost ? "Lost" : "Found"}
-                        </span>
-                      </div>
+                          aria-hidden="true"
+                        />
+                        <span>{isLost ? "Lost" : "Found"}</span>
+                      </span>
                     </div>
 
-                    <div className="p-4 space-y-1">
-                      <h4 className="font-display text-[15px] font-semibold text-[#F3F4EF] line-clamp-1 group-hover:text-[#45B58A] transition-colors">
-                        {item.title}
-                      </h4>
-                      <p className="text-xs text-[#9AA49C] line-clamp-1">{itemSubtitle}</p>
+                    <div className="p-6 flex flex-col gap-2">
+                      <header className="flex flex-col gap-1">
+                        <span className="font-label text-[12px] leading-[14px] font-medium text-[#245B45] uppercase tracking-wider">
+                          {metaLine}
+                        </span>
+                        <h3 className="font-headline text-[22px] leading-[28px] font-semibold text-[#202722] line-clamp-1 group-hover:text-[#245B45] transition-colors">
+                          {item.title}
+                        </h3>
+                      </header>
+
+                      <div className="flex flex-col gap-1 text-[#58605B] pt-1">
+                        <div className="flex items-center gap-1.5 font-body text-[12px] leading-[18px]">
+                          <MapPin className="w-3.5 h-3.5 text-[#245B45] shrink-0" aria-hidden="true" />
+                          <span className="truncate">{zoneName}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 font-body text-[12px] leading-[18px] tabular-nums">
+                          <Calendar className="w-3.5 h-3.5 text-[#747B75] shrink-0" aria-hidden="true" />
+                          <span>{dateLabel}</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="px-4 pb-4 space-y-3">
-                    <div className="pt-3 border-t border-[#222A24] flex items-center justify-between text-xs text-[#9AA49C]">
-                      <div className="flex items-center gap-1.5 min-w-0 pr-2">
-                        <MapPin className="w-3.5 h-3.5 text-[#6D7870] shrink-0" />
-                        <span className="truncate">{zoneName}</span>
+                  <footer className="px-6 pb-5 pt-3 border-t border-[#E8E6DF] flex items-center justify-between gap-2">
+                    {isLost ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onFindMatches?.(item);
+                        }}
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#245B45] text-white font-label text-[13px] font-medium hover:bg-[#202722] transition-colors duration-150 cursor-pointer"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>View AI Matches</span>
+                      </button>
+                    ) : item.status === "claimed" ? (
+                      <div className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#F2F1ED] text-[#58605B] border border-[#E8E6DF] font-label text-[13px] font-medium">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#245B45]" aria-hidden="true" />
+                        <span>Claimed &amp; Resolved</span>
                       </div>
-                      <div className="flex items-center gap-1 text-[11px] text-[#6D7870] shrink-0 tabular-nums">
-                        <Clock className="w-3 h-3" />
-                        <span>{dateLabel}</span>
-                      </div>
-                    </div>
-
-                    <div className="pt-2.5 border-t border-[#222A24] flex items-center justify-between text-xs">
-                      {isLost ? (
-                        <span className="inline-flex items-center gap-1.5 font-medium text-[#F3F4EF] group-hover:text-[#45B58A] transition-colors w-full justify-between">
-                          <span className="inline-flex items-center gap-1.5">
-                            <Sparkles className="w-3.5 h-3.5 text-[#45B58A]" />
-                            View AI Matches
-                          </span>
-                          <ArrowRight className="w-3.5 h-3.5 text-[#6D7870] group-hover:text-[#45B58A] group-hover:translate-x-0.5 transition-all" />
-                        </span>
-                      ) : item.status === "claimed" ? (
-                        <span className="inline-flex items-center gap-1.5 font-medium text-[#6D7870]">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-[#45B58A]" />
-                          Claimed &amp; Resolved
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 font-semibold text-[#45B58A] w-full justify-between">
-                          <span className="inline-flex items-center gap-1.5">
-                            <ShieldCheck className="w-3.5 h-3.5" />
-                            Claim Item
-                          </span>
-                          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                        </span>
-                      )}
-                    </div>
-                  </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onClaimItem?.(item);
+                        }}
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#245B45] text-white font-label text-[13px] font-medium hover:bg-[#202722] transition-colors duration-150 cursor-pointer"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Claim Item</span>
+                      </button>
+                    )}
+                  </footer>
                 </article>
               );
             })}
           </div>
 
+          {/* Pagination Controls */}
           {filteredItems.length > DEFAULT_PAGE_SIZE && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-[#252E27]">
-              <div className="text-xs text-[#9AA49C] tabular-nums">
-                Showing <strong className="text-[#F3F4EF]">{displayedItems.length}</strong> of{" "}
-                <strong className="text-[#F3F4EF]">{filteredItems.length}</strong> reports
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-[#E8E6DF]">
+              <div className="text-[13px] text-[#58605B] font-medium tabular-nums">
+                Showing <strong className="text-[#202722]">{displayedItems.length}</strong> of{" "}
+                <strong className="text-[#202722]">{filteredItems.length}</strong> reports
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <Link
                   href="/explore"
-                  className="px-4 py-2 rounded-lg bg-[#161B18] hover:bg-[#1C231E] text-[#F3F4EF] border border-[#252E27] font-medium text-xs transition-colors inline-flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-lg bg-white hover:bg-[#F2F1ED] text-[#202722] border border-[#E8E6DF] font-label text-[13px] font-medium transition inline-flex items-center gap-1.5"
                 >
                   <span>Full Explorer</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-[#45B58A]" />
+                  <ArrowRight className="w-3.5 h-3.5 text-[#245B45]" />
                 </Link>
 
                 {hasMore && (
                   <button
                     type="button"
                     onClick={() => setVisibleCount((prev) => Math.min(prev + 6, filteredItems.length))}
-                    className="px-4 py-2 rounded-lg bg-[#45B58A] hover:bg-[#4EC497] text-[#0D120F] font-semibold text-xs transition-colors cursor-pointer"
+                    className="px-5 py-2 rounded-lg bg-[#245B45] hover:bg-[#202722] text-white font-label text-[13px] font-medium transition cursor-pointer"
                   >
                     Load More
                   </button>
@@ -611,7 +589,7 @@ export default function RecentItemsList({
                       setVisibleCount(DEFAULT_PAGE_SIZE);
                       document.getElementById("recent-items")?.scrollIntoView({ behavior: "smooth" });
                     }}
-                    className="px-3.5 py-2 rounded-lg border border-[#252E27] bg-[#161B18] hover:bg-[#1C231E] text-[#9AA49C] hover:text-[#F3F4EF] font-medium text-xs transition-colors cursor-pointer"
+                    className="px-3.5 py-2 rounded-lg border border-[#E8E6DF] bg-white hover:bg-[#F2F1ED] text-[#58605B] hover:text-[#202722] font-label text-[13px] font-medium transition cursor-pointer"
                   >
                     Show Less
                   </button>

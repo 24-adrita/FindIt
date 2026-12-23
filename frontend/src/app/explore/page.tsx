@@ -9,20 +9,18 @@ import ClaimModal from "../../components/ClaimModal";
 import AuthModal from "../../components/AuthModal";
 import WeightsModal from "../../components/WeightsModal";
 import { SAMPLE_CAMPUS_ITEMS } from "../../data/sampleItems";
-import { StoredItemReport, CAMPUS_LOCATIONS, MatchCandidate, ItemCategory } from "../../types/item";
+import { StoredItemReport, CAMPUS_LOCATIONS, formatSylhetLocation } from "../../types/item";
 import { fetchItems, resolveImageUrl } from "../../services/api";
 import SafeItemImage from "../../components/SafeItemImage";
 import {
   Search,
   MapPin,
-  Clock,
+  Calendar,
   Sparkles,
   ShieldCheck,
   CheckCircle2,
-  ArrowRight,
   Map as MapIcon,
   SlidersHorizontal,
-  ChevronRight,
   Compass,
 } from "lucide-react";
 
@@ -35,16 +33,19 @@ const CATEGORIES = [
   { id: "books_notes", label: "Documents & Books" },
   { id: "bottles_accessories", label: "Accessories" },
   { id: "clothing", label: "Clothing" },
+  { id: "other", label: "Other Items" },
 ];
 
 export default function ExplorePage() {
   const [items, setItems] = useState<StoredItemReport[]>(SAMPLE_CAMPUS_ITEMS);
 
+  // Filters
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [reportType, setReportType] = useState<"all" | "lost" | "found">("all");
   const [selectedLocation, setSelectedLocation] = useState("all");
 
+  // Pagination
   const ITEMS_PER_PAGE = 9;
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -55,6 +56,7 @@ export default function ExplorePage() {
     setCurrentPage(1);
   }
 
+  // Modals
   const [selectedLostItem, setSelectedLostItem] = useState<StoredItemReport | null>(null);
   const [claimItem, setClaimItem] = useState<StoredItemReport | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -67,53 +69,67 @@ export default function ExplorePage() {
       if (data && data.length > 0) {
         setItems(data);
       }
-    } catch {
-      // Keep preloaded sample items when offline or cancelled
+    } catch (err: unknown) {
+      console.warn("Using sample items for explorer:", err);
     }
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetchItems(undefined, { signal: controller.signal })
+    let isMounted = true;
+    if (typeof window !== "undefined") {
+      const qParam = new URLSearchParams(window.location.search).get("q");
+      if (qParam) {
+        window.setTimeout(() => {
+          if (isMounted) setSearchQuery(qParam);
+        }, 0);
+      }
+    }
+    fetchItems()
       .then((data) => {
-        if (!controller.signal.aborted && data && data.length > 0) {
+        if (isMounted && data && data.length > 0) {
           setItems(data);
         }
       })
-      .catch(() => {});
+      .catch((err: unknown) => {
+        console.warn("Using sample items for explorer:", err);
+      });
 
     return () => {
-      controller.abort();
+      isMounted = false;
     };
   }, []);
 
-  const getLocationName = (locationIdOrName?: string) => {
-    if (!locationIdOrName) return "";
-    return (
-      CAMPUS_LOCATIONS.find((l) => l.id === locationIdOrName)?.name ||
-      locationIdOrName
-    );
+  const formatReportDate = (dateTimeVal?: string | Date) => {
+    if (!dateTimeVal) return "Recent";
+    try {
+      const d = new Date(dateTimeVal);
+      if (isNaN(d.getTime())) {
+        return typeof dateTimeVal === "string" ? dateTimeVal.slice(0, 10) : "Recent";
+      }
+      return d.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+      });
+    } catch {
+      return "Recent";
+    }
   };
 
   const filteredItems = items.filter((item) => {
-    const rawUrl =
-      (item.imageUrls && item.imageUrls.length > 0 && item.imageUrls[0]) ||
-      (item.images && item.images.length > 0 && item.images[0].previewUrl) ||
-      null;
-    if (!rawUrl || typeof rawUrl !== "string" || rawUrl.trim() === "") return false;
-
     const itemType = (item.type || item.reportType || "lost").toLowerCase();
     if (reportType !== "all" && itemType !== reportType) return false;
 
     if (selectedCategory !== "all" && item.category !== selectedCategory) return false;
 
-    const locZone = item.location?.campusZone || getLocationName(item.campusLocation) || "";
+    const rawZone = item.location?.campusZone || item.campusLocation || "";
+    const locZone = formatSylhetLocation(rawZone);
     const locSpot = item.location?.specificLocation || item.specificLocation || "";
     const itemCampusId = item.campusLocation || "";
 
     if (
       selectedLocation !== "all" &&
       itemCampusId !== selectedLocation &&
+      !rawZone.toLowerCase().includes(selectedLocation.toLowerCase()) &&
       !locZone.toLowerCase().includes(selectedLocation.toLowerCase())
     ) {
       return false;
@@ -154,7 +170,7 @@ export default function ExplorePage() {
     selectedLocation !== "all";
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#101311] text-[#F3F4EF]">
+    <div className="min-h-screen flex flex-col bg-[#F7F6F2] text-[#202722] selection:bg-[#E4F5E4] selection:text-[#002115]">
       <Navbar
         onOpenWeights={() => setIsWeightsOpen(true)}
         onOpenAuth={(tab) => {
@@ -163,157 +179,168 @@ export default function ExplorePage() {
         }}
       />
 
-      {/* Page Header */}
-      <div className="border-b border-[#252E27] bg-[#101311] py-7 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 text-xs text-[#6D7870]">
-              <Link href="/" className="hover:text-[#F3F4EF] transition-colors">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-6 lg:px-12 py-8 lg:py-12 flex flex-col gap-8 page-enter">
+        {/* Page Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E8E6DF]">
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-2 font-label text-[12px] text-[#58605B] uppercase tracking-wider">
+              <Link href="/" className="hover:text-[#202722] transition-colors">
                 Home
               </Link>
-              <ChevronRight className="w-3.5 h-3.5" />
-              <span className="text-[#45B58A] font-medium">Explore</span>
+              <span>/</span>
+              <span className="text-[#245B45] font-medium">Catalog Explorer</span>
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F3F4EF]">
-              Sylhet Lost &amp; Found Explorer
-            </h1>
-            <p className="text-xs sm:text-sm text-[#9AA49C] max-w-2xl">
-              Browse and filter community reports across Sylhet hubs, universities, and transit points.{" "}
-              <span className="text-[#F3F4EF] font-medium tabular-nums">
-                ({filteredItems.length} reports)
+
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="font-display text-[28px] leading-[34px] lg:text-[40px] lg:leading-[48px] font-semibold tracking-[-0.4px] text-[#202722]">
+                Sylhet <span className="italic text-[#245B45]">Lost &amp; Found</span> Explorer
+              </h1>
+              <span className="px-3 py-1 rounded-full bg-[#E4F5E4] text-[#002115] font-label text-[12px] font-medium tabular-nums">
+                {filteredItems.length} {filteredItems.length === 1 ? "Report" : "Reports"}
               </span>
+            </div>
+
+            <p className="font-body text-[14px] leading-[22px] text-[#58605B]">
+              Search and filter verified lost and found belongings reported across Sylhet.
             </p>
           </div>
 
           <Link
             href="/map"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#161B18] hover:bg-[#1C231E] text-[#F3F4EF] border border-[#252E27] text-xs font-medium transition-colors self-start md:self-auto"
+            className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-white text-[#202722] border border-[#E8E6DF] font-label text-[13px] font-medium hover:bg-[#F2F1ED] transition-colors duration-150 shrink-0 self-start md:self-auto"
           >
-            <MapIcon className="w-3.5 h-3.5 text-[#45B58A]" />
-            <span>Map View</span>
-            <ArrowRight className="w-3.5 h-3.5 text-[#6D7870]" />
+            <MapIcon className="w-4 h-4 text-[#245B45]" aria-hidden="true" />
+            <span>Switch to Map View</span>
           </Link>
         </div>
-      </div>
 
-      {/* Main Workspace */}
-      <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-7">
-          {/* Sidebar Filters */}
-          <aside className="lg:col-span-1">
-            <div className="p-5 rounded-2xl bg-[#161B18] border border-[#252E27] space-y-5 lg:sticky lg:top-20">
-              <div className="flex items-center justify-between pb-3 border-b border-[#222A24]">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#F3F4EF] flex items-center gap-1.5">
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-[#45B58A]" />
-                  Filters
-                </span>
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    onClick={resetFilters}
-                    className="text-xs font-medium text-[#45B58A] hover:underline cursor-pointer"
-                  >
-                    Reset
-                  </button>
-                )}
-              </div>
-
-              {/* Search */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#9AA49C] block">Keyword</label>
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-[#6D7870] absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Title, brand, color..."
-                    className="w-full pl-8 pr-3 py-2 rounded-lg bg-[#101311] border border-[#252E27] text-xs text-[#F3F4EF] placeholder-[#6D7870] linear-input-focus"
-                  />
-                </div>
-              </div>
-
-              {/* Report Type */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#9AA49C] block">Report Type</label>
-                <div className="grid grid-cols-3 gap-1 p-1 bg-[#101311] rounded-lg border border-[#252E27]">
-                  {(["all", "lost", "found"] as const).map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setReportType(t)}
-                      className={`py-1.5 rounded-md text-xs font-medium capitalize transition-colors cursor-pointer ${
-                        reportType === t
-                          ? t === "found"
-                            ? "bg-[#45B58A] text-[#0D120F] font-semibold"
-                            : t === "lost"
-                            ? "bg-amber-500/15 text-amber-300"
-                            : "bg-[#1C231E] text-[#F3F4EF]"
-                          : "text-[#9AA49C] hover:text-[#F3F4EF]"
-                      }`}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Category */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#9AA49C] block">Category</label>
-                <div className="space-y-1 max-h-60 overflow-y-auto pr-1">
-                  {CATEGORIES.map((cat) => {
-                    const count =
-                      cat.id === "all"
-                        ? items.length
-                        : items.filter((i) => i.category === cat.id).length;
-                    const isSelected = selectedCategory === cat.id;
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => setSelectedCategory(cat.id)}
-                        className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer tabular-nums ${
-                          isSelected
-                            ? "bg-[#45B58A] text-[#0D120F] font-semibold"
-                            : "text-[#9AA49C] hover:bg-[#1C231E] hover:text-[#F3F4EF]"
-                        }`}
-                      >
-                        <span className="truncate">{cat.label}</span>
-                        <span className={`text-[11px] ${isSelected ? "text-[#0D120F]/75" : "text-[#6D7870]"}`}>
-                          {count}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Sylhet Location */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#9AA49C] block">Sylhet Zone</label>
-                <select
-                  value={selectedLocation}
-                  onChange={(e) => setSelectedLocation(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-[#101311] border border-[#252E27] text-xs text-[#F3F4EF] linear-input-focus cursor-pointer"
+        {/* Structured Sidebar + Catalog Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left Filter Sidebar */}
+          <aside className="lg:col-span-3 bg-white border border-[#E8E6DF] rounded-2xl p-6 flex flex-col gap-5 shadow-xs lg:sticky lg:top-24">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6DF]">
+              <span className="font-label text-[12px] uppercase tracking-wider text-[#58605B] font-medium flex items-center gap-1.5">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#245B45]" aria-hidden="true" />
+                Filters
+              </span>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="font-label text-[12px] font-medium text-[#245B45] hover:underline cursor-pointer"
                 >
-                  <option value="all">All Locations in Sylhet</option>
-                  {CAMPUS_LOCATIONS.map((loc) => (
-                    <option key={loc.id} value={loc.id}>
-                      {loc.name}
-                    </option>
-                  ))}
-                </select>
+                  Reset
+                </button>
+              )}
+            </div>
+
+            {/* Keyword Search */}
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-[13px] font-medium text-[#202722]">
+                Keyword Search
+              </span>
+              <div className="relative flex items-center">
+                <Search
+                  className="w-4 h-4 text-[#58605B] absolute left-3 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Title, brand, spot..."
+                  className="w-full pl-9 pr-3 py-2 rounded-lg bg-[#F7F6F2] border border-[#E8E6DF] text-[#202722] font-body text-[13px] placeholder:text-[#747B75] focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 focus:outline-none transition"
+                />
+              </div>
+            </label>
+
+            {/* Report Type */}
+            <div className="flex flex-col gap-2">
+              <span className="font-label text-[13px] font-medium text-[#202722]">
+                Report Type
+              </span>
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#F2F1ED] border border-[#E8E6DF]">
+                {(["all", "lost", "found"] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setReportType(t)}
+                    className={`py-1.5 rounded-md font-label text-[12px] font-medium capitalize transition-colors cursor-pointer ${
+                      reportType === t
+                        ? "bg-white text-[#202722] shadow-xs"
+                        : "text-[#58605B] hover:text-[#202722]"
+                    }`}
+                  >
+                    {t}
+                  </button>
+                ))}
               </div>
             </div>
+
+            {/* Category List */}
+            <div className="flex flex-col gap-1.5">
+              <span className="font-label text-[13px] font-medium text-[#202722] mb-0.5">
+                Category
+              </span>
+              <div className="flex flex-col gap-1 max-h-72 overflow-y-auto pr-0.5">
+                {CATEGORIES.map((cat) => {
+                  const count =
+                    cat.id === "all"
+                      ? items.length
+                      : items.filter((i) => i.category === cat.id).length;
+                  const isSelected = selectedCategory === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setSelectedCategory(cat.id)}
+                      className={`flex items-center justify-between px-3 py-2 rounded-lg font-label text-[13px] font-medium transition-colors cursor-pointer ${
+                        isSelected
+                          ? "bg-[#245B45] text-white"
+                          : "text-[#58605B] hover:bg-[#F2F1ED] hover:text-[#202722]"
+                      }`}
+                    >
+                      <span className="truncate">{cat.label}</span>
+                      <span
+                        className={`tabular-nums text-[12px] ${
+                          isSelected ? "text-white/85" : "text-[#747B75]"
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Sylhet Location / Zone */}
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-[13px] font-medium text-[#202722]">
+                Sylhet Location / Zone
+              </span>
+              <select
+                value={selectedLocation}
+                onChange={(e) => setSelectedLocation(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg bg-[#F7F6F2] border border-[#E8E6DF] text-[#202722] font-body text-[13px] focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 focus:outline-none cursor-pointer"
+              >
+                <option value="all">All Locations in Sylhet</option>
+                {CAMPUS_LOCATIONS.map((loc) => (
+                  <option key={loc.id} value={loc.id}>
+                    {loc.name} ({loc.zone})
+                  </option>
+                ))}
+              </select>
+            </label>
           </aside>
 
-          {/* Main Grid */}
-          <main className="lg:col-span-3 space-y-5">
-            <div className="pb-3 border-b border-[#252E27] flex flex-wrap items-center justify-between gap-3">
-              <div className="text-xs text-[#9AA49C] tabular-nums">
+          {/* Main Catalog Content */}
+          <div className="lg:col-span-9 flex flex-col gap-6">
+            {/* Toolbar */}
+            <div className="bg-white border border-[#E8E6DF] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <p className="font-body text-[13px] text-[#58605B] tabular-nums">
                 Showing{" "}
-                <strong className="text-[#F3F4EF]">
+                <strong className="text-[#202722]">
                   {filteredItems.length === 0
                     ? 0
                     : `${(currentPage - 1) * ITEMS_PER_PAGE + 1}–${Math.min(
@@ -321,189 +348,201 @@ export default function ExplorePage() {
                         filteredItems.length
                       )}`}
                 </strong>{" "}
-                of <strong className="text-[#F3F4EF]">{filteredItems.length}</strong> results
-              </div>
+                of <strong className="text-[#202722]">{filteredItems.length}</strong> results
+              </p>
 
-              {hasActiveFilters && (
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#9AA49C]">
-                  {reportType !== "all" && (
-                    <span className="capitalize">Type: <strong className="text-[#F3F4EF]">{reportType}</strong></span>
-                  )}
-                  {selectedCategory !== "all" && (
-                    <span className="capitalize">Category: <strong className="text-[#F3F4EF]">{selectedCategory.replace("_", " ")}</strong></span>
-                  )}
-                  {searchQuery && (
-                    <span>Query: <strong className="text-[#45B58A]">&quot;{searchQuery}&quot;</strong></span>
-                  )}
-                </div>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {hasActiveFilters ? (
+                  <>
+                    {reportType !== "all" && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#F2F1ED] border border-[#E8E6DF] font-label text-[11px] font-medium text-[#202722] capitalize">
+                        {reportType}
+                      </span>
+                    )}
+                    {selectedCategory !== "all" && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#F2F1ED] border border-[#E8E6DF] font-label text-[11px] font-medium text-[#202722] capitalize">
+                        {selectedCategory.replace("_", " ")}
+                      </span>
+                    )}
+                    {searchQuery && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#E4F5E4] text-[#002115] font-label text-[11px] font-medium">
+                        &ldquo;{searchQuery}&rdquo;
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="font-label text-[12px] font-medium text-[#245B45]">
+                    Sorted by: Most Recent
+                  </span>
+                )}
+              </div>
             </div>
 
+            {/* Empty State */}
             {filteredItems.length === 0 ? (
-              <div className="p-12 text-center rounded-2xl bg-[#161B18] border border-[#252E27] space-y-4">
-                <div className="w-12 h-12 mx-auto rounded-xl bg-[#101311] border border-[#252E27] flex items-center justify-center text-[#45B58A]">
-                  <Search className="w-5 h-5" />
+              <div className="p-12 sm:p-16 text-center rounded-2xl bg-white border border-[#E8E6DF] shadow-xs space-y-4">
+                <div className="w-14 h-14 mx-auto rounded-2xl bg-[#F2F1ED] border border-[#E8E6DF] flex items-center justify-center text-[#245B45]">
+                  <Search className="w-6 h-6" />
                 </div>
-                <div className="space-y-1 max-w-md mx-auto">
-                  <h3 className="font-display text-lg font-semibold text-[#F3F4EF]">
-                    No matching reports in Sylhet
+
+                <div className="space-y-1.5 max-w-md mx-auto">
+                  <h3 className="font-headline text-[22px] font-semibold text-[#202722]">
+                    No Matching Items in Sylhet
                   </h3>
-                  <p className="text-xs text-[#9AA49C] leading-relaxed">
+                  <p className="font-body text-[14px] text-[#58605B] leading-relaxed">
                     {searchQuery
-                      ? `No active reports match "${searchQuery}". Try different keywords or broaden your filters.`
-                      : "No reports match the selected category and location filters."}
+                      ? `No active reports match "${searchQuery}". Try searching with different keywords, brands, or color descriptions.`
+                      : "No reports found for the selected category and location filters. Try broadening your filter parameters."}
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="px-4 py-2 rounded-lg bg-[#1C231E] hover:bg-[#252E27] text-[#F3F4EF] font-medium text-xs border border-[#252E27] transition-colors cursor-pointer"
+                    className="px-4 py-2 rounded-lg bg-[#F2F1ED] hover:bg-[#E8E6DF] text-[#202722] font-label text-[13px] font-medium border border-[#E8E6DF] transition cursor-pointer"
                   >
-                    Clear Filters
+                    Clear All Filters
                   </button>
                   <Link
-                    href="/#report-lost"
-                    className="px-4 py-2 rounded-lg bg-[#45B58A] hover:bg-[#4EC497] text-[#0D120F] font-semibold text-xs transition-colors"
+                    href="/?report=lost"
+                    className="px-5 py-2 rounded-lg bg-[#245B45] hover:bg-[#202722] text-white font-label text-[13px] font-medium transition"
                   >
-                    Post Lost Report
+                    Post a Lost Report
                   </Link>
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                {paginatedItems.map((item) => {
+              /* Items Grid */
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-stretch">
+                {paginatedItems.map((item, index) => {
                   const isLost = (item.type || item.reportType) === "lost";
                   const rawUrl =
                     (item.imageUrls && item.imageUrls.length > 0 && item.imageUrls[0]) ||
                     (item.images && item.images.length > 0 && item.images[0].previewUrl) ||
                     null;
                   const imageUrl = resolveImageUrl(rawUrl);
-                  const campusZone =
-                    item.location?.campusZone || getLocationName(item.campusLocation);
+                  const campusZone = formatSylhetLocation(
+                    item.location?.campusZone || item.campusLocation
+                  );
                   const displayId = item._id || item.id;
 
                   const rawBrand = item.brand?.trim() || "";
                   const hasValidBrand = rawBrand && !/^none$/i.test(rawBrand);
                   const rawColor = item.primaryColor?.trim() || "";
                   const hasValidColor = rawColor && !/^none$/i.test(rawColor);
-                  const itemSubtitle =
-                    [hasValidBrand ? rawBrand : null, hasValidColor ? rawColor : null]
-                      .filter(Boolean)
-                      .join(" · ") || (item.category || "General").replace("_", " ");
+                  const metaLine = [
+                    (item.category || "General").replace("_", " "),
+                    hasValidBrand ? rawBrand : null,
+                    hasValidColor ? rawColor : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
 
                   return (
                     <article
                       key={displayId}
-                      className="group rounded-2xl border border-[#252E27] bg-[#161B18] hover:border-[#38473C] transition-colors overflow-hidden flex flex-col justify-between"
+                      className="editorial-card group h-full rounded-2xl overflow-hidden flex flex-col justify-between"
                     >
                       <div>
-                        <div className="relative h-48 bg-[#101311] overflow-hidden flex items-center justify-center">
+                        <div className="relative aspect-[4/3] bg-[#F2F1ED] overflow-hidden">
                           <SafeItemImage
                             src={imageUrl}
                             alt={item.title}
-                            eager={true}
-                            className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                            eager={index < 6}
+                            containerClassName="w-full h-full"
+                            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                             fallback={
-                              <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-[#121613]">
-                                <Compass className="w-7 h-7 text-[#45B58A]" />
-                                <span className="text-[11px] font-medium text-[#6D7870]">
-                                  No Image
+                              <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-[#F2F1ED]">
+                                <Compass className="w-7 h-7 text-[#245B45]" />
+                                <span className="text-[11px] font-medium text-[#747B75] uppercase tracking-wider">
+                                  Verified Report
                                 </span>
                               </div>
                             }
                           />
 
-                          <div className="absolute top-3 left-3 z-10">
+                          <span
+                            className={`absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label text-[12px] leading-[14px] font-medium shadow-xs ${
+                              isLost
+                                ? "bg-[#FFEFD6] text-[#261900]"
+                                : "bg-[#E4F5E4] text-[#002115]"
+                            }`}
+                          >
                             <span
-                              className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold ${
-                                isLost
-                                  ? "bg-[#101311]/85 text-amber-300 border border-amber-500/35"
-                                  : "bg-[#101311]/85 text-[#45B58A] border border-[#45B58A]/40"
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                isLost ? "bg-[#B89B63]" : "bg-[#245B45]"
                               }`}
-                            >
-                              {isLost ? "Lost" : "Found"}
-                            </span>
-                          </div>
+                            />
+                            <span>{isLost ? "Lost" : "Found"}</span>
+                          </span>
                         </div>
 
-                        <div className="p-4 space-y-1">
-                          <h3 className="font-display font-semibold text-[15px] text-[#F3F4EF] line-clamp-1 group-hover:text-[#45B58A] transition-colors">
+                        <div className="p-6 flex flex-col gap-2">
+                          <span className="font-label text-[12px] uppercase tracking-wider text-[#245B45] font-medium truncate">
+                            {metaLine}
+                          </span>
+                          <h2 className="font-headline text-[21px] leading-[28px] font-semibold text-[#202722] line-clamp-1 group-hover:text-[#245B45] transition-colors">
                             {item.title}
-                          </h3>
-                          <p className="text-xs text-[#9AA49C] line-clamp-1">
-                            {itemSubtitle}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="px-4 pb-4 space-y-3">
-                        <div className="pt-3 border-t border-[#222A24] flex items-center justify-between text-xs text-[#9AA49C]">
-                          <div className="flex items-center gap-1.5 truncate max-w-[65%]">
-                            <MapPin className="w-3.5 h-3.5 text-[#6D7870] shrink-0" />
-                            <span className="truncate">{campusZone || "Sylhet"}</span>
-                          </div>
-                          <div className="flex items-center gap-1 text-[11px] text-[#6D7870] shrink-0 tabular-nums">
-                            <Clock className="w-3 h-3" />
-                            <span>
-                              {item.dateTime
-                                ? String(item.dateTime).replace("T", " ").slice(5, 16)
-                                : "Recent"}
+                          </h2>
+                          <div className="flex items-center justify-between gap-2 text-[12px] text-[#58605B] pt-1">
+                            <span className="inline-flex items-center gap-1 truncate">
+                              <MapPin className="w-3.5 h-3.5 text-[#245B45] shrink-0" />
+                              <span className="truncate">{campusZone || "Sylhet"}</span>
+                            </span>
+                            <span className="inline-flex items-center gap-1 shrink-0 tabular-nums text-[#747B75]">
+                              <Calendar className="w-3 h-3" />
+                              {formatReportDate(item.dateTime)}
                             </span>
                           </div>
                         </div>
-
-                        <div className="pt-2.5 border-t border-[#222A24]">
-                          {isLost ? (
-                            <button
-                              type="button"
-                              onClick={() => setSelectedLostItem(item)}
-                              className="w-full flex items-center justify-between text-xs font-medium text-[#F3F4EF] hover:text-[#45B58A] transition-colors cursor-pointer"
-                            >
-                              <span className="inline-flex items-center gap-1.5">
-                                <Sparkles className="w-3.5 h-3.5 text-[#45B58A]" />
-                                Check AI Matches
-                              </span>
-                              <ArrowRight className="w-3.5 h-3.5 text-[#6D7870]" />
-                            </button>
-                          ) : item.status === "claimed" ? (
-                            <div className="flex items-center gap-1.5 text-xs font-medium text-[#6D7870]">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-[#45B58A]" />
-                              <span>Claimed &amp; Verified</span>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setClaimItem(item)}
-                              className="w-full flex items-center justify-between text-xs font-semibold text-[#45B58A] hover:text-[#62CCA3] transition-colors cursor-pointer"
-                            >
-                              <span className="inline-flex items-center gap-1.5">
-                                <ShieldCheck className="w-3.5 h-3.5" />
-                                Claim This Item
-                              </span>
-                              <ArrowRight className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
                       </div>
+
+                      <footer className="px-6 pb-5 pt-3 border-t border-[#E8E6DF]">
+                        {isLost ? (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedLostItem(item)}
+                            className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-[#245B45] text-white font-label text-[13px] font-medium hover:bg-[#202722] transition-colors duration-150 cursor-pointer"
+                          >
+                            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Check Matching Items</span>
+                          </button>
+                        ) : item.status === "claimed" ? (
+                          <div className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-[#F2F1ED] text-[#58605B] border border-[#E8E6DF] font-label text-[13px] font-medium">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#245B45]" />
+                            <span>Claimed &amp; Verified</span>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setClaimItem(item)}
+                            className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg border border-[#E8E6DF] bg-white text-[#245B45] font-label text-[13px] font-medium hover:bg-[#E4F5E4]/50 transition-colors duration-150 cursor-pointer"
+                          >
+                            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Claim This Item</span>
+                          </button>
+                        )}
+                      </footer>
                     </article>
                   );
                 })}
               </div>
             )}
 
+            {/* Pagination Controls */}
             {totalPages > 1 && (
-              <div className="pt-6 border-t border-[#252E27] flex items-center justify-between">
+              <div className="pt-6 border-t border-[#E8E6DF] flex items-center justify-between">
                 <button
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
                   disabled={currentPage === 1}
-                  className="px-3.5 py-2 rounded-lg bg-[#161B18] border border-[#252E27] text-xs font-medium text-[#F3F4EF] hover:bg-[#1C231E] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-white border border-[#E8E6DF] text-[13px] font-medium text-[#202722] hover:bg-[#F2F1ED] transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
                   &larr; Previous
                 </button>
 
-                <div className="flex items-center gap-1 tabular-nums">
+                <div className="flex items-center gap-1.5">
                   {Array.from({ length: totalPages }).map((_, idx) => {
                     const pageNum = idx + 1;
                     return (
@@ -511,10 +550,10 @@ export default function ExplorePage() {
                         key={pageNum}
                         type="button"
                         onClick={() => setCurrentPage(pageNum)}
-                        className={`w-8 h-8 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                        className={`w-8 h-8 rounded-lg text-[13px] font-medium tabular-nums transition cursor-pointer ${
                           currentPage === pageNum
-                            ? "bg-[#45B58A] text-[#0D120F] font-semibold"
-                            : "bg-[#161B18] text-[#9AA49C] hover:bg-[#1C231E] border border-[#252E27]"
+                            ? "bg-[#245B45] text-white"
+                            : "bg-white text-[#58605B] hover:bg-[#F2F1ED] border border-[#E8E6DF]"
                         }`}
                       >
                         {pageNum}
@@ -527,15 +566,15 @@ export default function ExplorePage() {
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
                   disabled={currentPage === totalPages}
-                  className="px-3.5 py-2 rounded-lg bg-[#161B18] border border-[#252E27] text-xs font-medium text-[#F3F4EF] hover:bg-[#1C231E] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-white border border-[#E8E6DF] text-[13px] font-medium text-[#202722] hover:bg-[#F2F1ED] transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
                   Next &rarr;
                 </button>
               </div>
             )}
-          </main>
+          </div>
         </div>
-      </div>
+      </main>
 
       <Footer onOpenWeights={() => setIsWeightsOpen(true)} />
 
@@ -543,32 +582,28 @@ export default function ExplorePage() {
         lostItem={selectedLostItem}
         isOpen={Boolean(selectedLostItem)}
         onClose={() => setSelectedLostItem(null)}
-        onClaimCandidate={(cand: MatchCandidate) => {
-          const existing = items.find((i) => (i._id || i.id) === cand.itemId);
+        onClaimCandidate={(candidate) => {
+          const existing = items.find((it) => (it._id || it.id) === candidate.itemId);
+          const fallbackItem: StoredItemReport = {
+            id: candidate.itemId,
+            _id: candidate.itemId,
+            reportType: "found",
+            title: candidate.title,
+            category: candidate.category as StoredItemReport["category"],
+            brand: candidate.brand || "",
+            primaryColor: candidate.primaryColor || "",
+            secondaryColor: "",
+            campusLocation: candidate.campusZone,
+            specificLocation: candidate.specificLocation,
+            dateTime: candidate.dateTime,
+            description: candidate.explanation || "",
+            images: [],
+            imageUrls: candidate.imageUrls || [],
+            createdAt: candidate.dateTime,
+            status: "open",
+          };
           setSelectedLostItem(null);
-          if (existing) {
-            setClaimItem(existing);
-          } else {
-            setClaimItem({
-              id: cand.itemId,
-              _id: cand.itemId,
-              type: "found",
-              reportType: "found",
-              title: cand.title,
-              category: (cand.category || "other") as ItemCategory,
-              brand: cand.brand || "",
-              primaryColor: cand.primaryColor || "Black",
-              secondaryColor: "None",
-              campusLocation: cand.campusZone || "syl_zinda",
-              specificLocation: cand.specificLocation || "Sylhet Hub",
-              dateTime: cand.dateTime,
-              description: cand.explanation || cand.title,
-              images: [],
-              imageUrls: cand.imageUrls || [],
-              createdAt: cand.dateTime,
-              status: "active",
-            });
-          }
+          setClaimItem(existing || fallbackItem);
         }}
       />
 
@@ -588,10 +623,7 @@ export default function ExplorePage() {
         defaultTab={authModalTab}
       />
 
-      <WeightsModal
-        isOpen={isWeightsOpen}
-        onClose={() => setIsWeightsOpen(false)}
-      />
+      <WeightsModal isOpen={isWeightsOpen} onClose={() => setIsWeightsOpen(false)} />
     </div>
   );
 }

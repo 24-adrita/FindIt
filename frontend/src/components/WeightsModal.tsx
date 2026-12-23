@@ -32,15 +32,17 @@ interface WeightsModalProps {
 export default function WeightsModal({ isOpen, onClose }: WeightsModalProps) {
   const [activeTab, setActiveTab] = useState<"tune" | "specs">("tune");
 
-  const [visualWeight, setVisualWeight] = useState(40);
-  const [textualWeight, setTextualWeight] = useState(25);
+  // Dynamic Weights State (percentages 0-100, matches ai-service defaults)
+  const [visualWeight, setVisualWeight] = useState(20);
+  const [textualWeight, setTextualWeight] = useState(30);
   const [locationWeight, setLocationWeight] = useState(15);
-  const [timeWeight, setTimeWeight] = useState(10);
-  const [attributeWeight, setAttributeWeight] = useState(10);
+  const [timeWeight, setTimeWeight] = useState(15);
+  const [attributeWeight, setAttributeWeight] = useState(20);
 
   const [isLoading, setIsLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
 
+  // Telemetry state
   const [telemetry, setTelemetry] = useState<{
     aiServiceCache?: {
       imageCacheEntries?: number | string;
@@ -88,7 +90,7 @@ export default function WeightsModal({ isOpen, onClose }: WeightsModalProps) {
 
   const handleApplyTuning = async () => {
     if (!isNormalized) {
-      setStatusMessage({ text: `Total weights must equal 100% (currently ${totalSum}%).`, type: "error" });
+      setStatusMessage({ text: `Total weights sum must equal 100% (currently ${totalSum}%).`, type: "error" });
       return;
     }
 
@@ -102,7 +104,7 @@ export default function WeightsModal({ isOpen, onClose }: WeightsModalProps) {
         time: timeWeight / 100,
         attribute: attributeWeight / 100,
       });
-      setStatusMessage({ text: "Multimodal AI weights updated.", type: "success" });
+      setStatusMessage({ text: "Matching weights updated.", type: "success" });
       refreshTelemetry();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to update weights.";
@@ -117,12 +119,12 @@ export default function WeightsModal({ isOpen, onClose }: WeightsModalProps) {
     setStatusMessage(null);
     try {
       await resetAIWeights();
-      setVisualWeight(40);
-      setTextualWeight(25);
+      setVisualWeight(20);
+      setTextualWeight(30);
       setLocationWeight(15);
-      setTimeWeight(10);
-      setAttributeWeight(10);
-      setStatusMessage({ text: "Weights restored to default baseline (40/25/15/10/10).", type: "success" });
+      setTimeWeight(15);
+      setAttributeWeight(20);
+      setStatusMessage({ text: "Weights restored to default (20 / 30 / 15 / 15 / 20).", type: "success" });
       refreshTelemetry();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to reset weights.";
@@ -135,107 +137,112 @@ export default function WeightsModal({ isOpen, onClose }: WeightsModalProps) {
   const weightsSpec = [
     {
       factor: "Visual Similarity (W_img)",
-      weight: "0.40 (40%)",
+      weight: "0.20 (20%)",
       icon: ImageIcon,
-      model: "OpenCLIP ViT-B/32",
+      model: "Photo Feature Matching (OpenCLIP ViT-B/32)",
       description:
-        "Cosine similarity between normalized image embeddings evaluating shape, texture, and visual appearance.",
+        "Cosine similarity between normalized image embedding vectors. Evaluates shape, texture, color patterns, and visual appearance.",
+      fallback: "When no image is provided, weights dynamically re-normalize to text and attributes.",
     },
     {
       factor: "Semantic Description (W_txt)",
-      weight: "0.25 (25%)",
+      weight: "0.30 (30%)",
       icon: FileText,
-      model: "all-MiniLM-L6-v2",
+      model: "Text Meaning Matching (all-MiniLM-L6-v2)",
       description:
-        "Dense vector similarity across titles, descriptions, and marks capturing synonymous phrasing.",
+        "Dense semantic vector similarity across titles, descriptions, and distinctive notes. Captures synonyms (e.g. 'rucksack' ≈ 'backpack').",
+      fallback: "Text-only fallback when photos are missing.",
     },
     {
-      factor: "Spatiotemporal Location (W_loc)",
+      factor: "Location Proximity (W_loc)",
       weight: "0.15 (15%)",
       icon: MapPin,
-      model: "Sylhet Geographic Zone Proximity",
+      model: "Sylhet Area & Landmark Proximity",
       description:
-        "Geographic proximity between lost and found coordinates across Sylhet hubs.",
+        "Checks how close the lost and found locations are across Sylhet neighborhoods.",
+      fallback: "Area-level match score.",
     },
     {
       factor: "Time Proximity (W_time)",
-      weight: "0.10 (10%)",
+      weight: "0.15 (15%)",
       icon: Clock,
       model: "Exponential Time-Decay Function",
       description:
-        "Scores reports found shortly after loss near 1.0, decaying gradually over time.",
+        "Calculates time interval: |t_found - t_lost|. Items found shortly after being lost score near 1.0; score gradually decays over days.",
+      fallback: "Timestamp delta penalty.",
     },
     {
       factor: "Attributes & Brand (W_attr)",
-      weight: "0.10 (10%)",
+      weight: "0.20 (20%)",
       icon: Tag,
       model: "Exact / Fuzzy Categorical Overlap",
       description:
-        "Compares item category, brand equality, and primary/secondary color overlap.",
+        "Calculated from category match, brand equality, and primary/secondary color overlap.",
+      fallback: "Categorical intersection.",
     },
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-2xl bg-[#161B18] rounded-2xl border border-[#252E27] overflow-hidden flex flex-col max-h-[92vh] text-[#F3F4EF]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#202722]/45 backdrop-blur-sm modal-backdrop-in">
+      <div className="relative w-full max-w-2xl bg-[#FFFFFF] rounded-2xl shadow-[0_24px_48px_-12px_rgba(32,39,34,0.18)] border border-[#E8E6DF] overflow-hidden flex flex-col max-h-[92vh] text-[#202722] modal-panel-in">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#252E27] bg-[#121614]">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-[#E8E6DF] bg-[#F7F6F2]">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#45B58A]/12 text-[#45B58A] border border-[#45B58A]/25 flex items-center justify-center shrink-0">
-              <Sliders className="w-4 h-4" />
+            <div className="p-2.5 bg-[#E4F5E4] text-[#245B45] border border-[#245B45]/15 rounded-xl">
+              <Sliders className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-display text-base font-semibold text-[#F3F4EF]">
-                Matching Weights &amp; Formula
+              <h3 className="font-headline text-xl font-bold text-[#202722]">
+                How Matching Works
               </h3>
-              <p className="text-xs text-[#9AA49C]">
-                Live weight tuning and scoring specification
+              <p className="text-xs text-[#58605B]">
+                Adjust how photo, text, location, time, and details affect match scores
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#9AA49C] hover:text-[#F3F4EF] hover:bg-[#1C231E] transition-colors cursor-pointer"
-            aria-label="Close"
+            aria-label="Close matching weights modal"
+            className="p-1.5 rounded-full text-[#58605B] hover:text-[#202722] hover:bg-[#E8E6DF]/60 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Tabs */}
-        <div className="flex border-b border-[#252E27] bg-[#121614] px-6">
+        {/* Tab Selector */}
+        <div className="flex border-b border-[#E8E6DF] bg-[#FFFFFF] px-6 pt-2">
           <button
             onClick={() => setActiveTab("tune")}
-            className={`py-2.5 px-3 text-xs font-medium transition-colors border-b-2 cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+            className={`pb-2.5 px-3 text-xs font-semibold transition border-b-2 cursor-pointer flex items-center gap-2 ${
               activeTab === "tune"
-                ? "border-[#45B58A] text-[#45B58A]"
-                : "border-transparent text-[#9AA49C] hover:text-[#F3F4EF]"
+                ? "border-[#245B45] text-[#245B45]"
+                : "border-transparent text-[#58605B] hover:text-[#202722]"
             }`}
           >
             <Sliders className="w-3.5 h-3.5" />
-            <span>Interactive Tuning</span>
+            <span>Interactive Weight Tuning (Live)</span>
           </button>
           <button
             onClick={() => setActiveTab("specs")}
-            className={`py-2.5 px-3 text-xs font-medium transition-colors border-b-2 cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+            className={`pb-2.5 px-3 text-xs font-semibold transition border-b-2 cursor-pointer flex items-center gap-2 ${
               activeTab === "specs"
-                ? "border-[#45B58A] text-[#45B58A]"
-                : "border-transparent text-[#9AA49C] hover:text-[#F3F4EF]"
+                ? "border-[#245B45] text-[#245B45]"
+                : "border-transparent text-[#58605B] hover:text-[#202722]"
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
-            <span>Formula &amp; Specs</span>
+            <span>Formulation &amp; Explainability Specs</span>
           </button>
         </div>
 
         {/* Body */}
-        <div className="px-6 py-5 overflow-y-auto space-y-5">
+        <div className="px-6 py-5 overflow-y-auto space-y-5 bg-[#FFFFFF]">
           {statusMessage && (
             <div
-              className={`p-3 rounded-lg border text-xs flex items-center gap-2 ${
+              className={`p-3 rounded-xl border text-xs font-medium flex items-center gap-2 animate-fadeIn ${
                 statusMessage.type === "success"
-                  ? "bg-[#45B58A]/12 border-[#45B58A]/35 text-[#45B58A]"
-                  : "bg-rose-950/50 border-rose-500/30 text-rose-300"
+                  ? "bg-[#E4F5E4] border-[#245B45]/20 text-[#002115]"
+                  : "bg-[#FFDAD6] border-[#BA1A1A]/20 text-[#410002]"
               }`}
             >
               <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -245,143 +252,179 @@ export default function WeightsModal({ isOpen, onClose }: WeightsModalProps) {
 
           {activeTab === "tune" ? (
             <div className="space-y-4">
-              {/* Formula Bar */}
-              <div className="p-4 rounded-xl bg-[#101311] border border-[#252E27] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <span className="text-[11px] font-medium text-[#45B58A] block">
+              {/* Formula & Sum Badge */}
+              <div className="p-4 rounded-xl bg-[#F7F6F2] border border-[#E8E6DF] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#245B45] block">
                     Active Formula
                   </span>
-                  <code className="text-xs font-mono text-[#F3F4EF] mt-0.5 block tabular-nums break-words">
+                  <code className="text-xs sm:text-sm font-mono text-[#202722] mt-0.5 block">
                     {(visualWeight / 100).toFixed(2)}(S_img) + {(textualWeight / 100).toFixed(2)}(S_txt) + {(locationWeight / 100).toFixed(2)}(S_loc) + {(timeWeight / 100).toFixed(2)}(S_time) + {(attributeWeight / 100).toFixed(2)}(S_attr)
                   </code>
                 </div>
                 <div
-                  className={`px-3 py-1 rounded-md border font-mono text-xs font-medium self-start sm:self-auto shrink-0 tabular-nums ${
+                  className={`px-3 py-1.5 rounded-full border font-mono text-xs font-bold self-start sm:self-auto whitespace-nowrap ${
                     isNormalized
-                      ? "bg-[#45B58A]/12 text-[#45B58A] border-[#45B58A]/30"
-                      : "bg-amber-500/12 text-amber-300 border-amber-500/30"
+                      ? "bg-[#E4F5E4] text-[#002115] border-[#245B45]/25"
+                      : "bg-[#FFEFD6] text-[#261900] border-[#B89B63]/40"
                   }`}
                 >
-                  Sum: {totalSum}% {isNormalized ? "· Valid" : "· Must equal 100%"}
+                  Sum: {totalSum}% {isNormalized ? "✓ Valid" : "⚠ Must be 100%"}
                 </div>
               </div>
 
               {/* Sliders */}
-              <div className="space-y-4 p-4 rounded-xl bg-[#101311] border border-[#252E27]">
-                {[
-                  {
-                    label: "Visual Weight (OpenCLIP)",
-                    icon: ImageIcon,
-                    value: visualWeight,
-                    max: 80,
-                    onChange: setVisualWeight,
-                  },
-                  {
-                    label: "Semantic Text Weight (S-BERT)",
-                    icon: FileText,
-                    value: textualWeight,
-                    max: 80,
-                    onChange: setTextualWeight,
-                  },
-                  {
-                    label: "Location Proximity Weight",
-                    icon: MapPin,
-                    value: locationWeight,
-                    max: 50,
-                    onChange: setLocationWeight,
-                  },
-                  {
-                    label: "Time Decay Weight",
-                    icon: Clock,
-                    value: timeWeight,
-                    max: 40,
-                    onChange: setTimeWeight,
-                  },
-                  {
-                    label: "Attributes & Color Weight",
-                    icon: Tag,
-                    value: attributeWeight,
-                    max: 40,
-                    onChange: setAttributeWeight,
-                  },
-                ].map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <div key={item.label}>
-                      <div className="flex justify-between text-xs mb-1.5">
-                        <span className="text-[#F3F4EF] font-medium flex items-center gap-1.5">
-                          <Icon className="w-3.5 h-3.5 text-[#45B58A]" />
-                          {item.label}
-                        </span>
-                        <span className="font-mono text-[#45B58A] font-semibold tabular-nums">
-                          {item.value}%
-                        </span>
-                      </div>
-                      <input
-                        type="range"
-                        min="0"
-                        max={item.max}
-                        step="5"
-                        value={item.value}
-                        onChange={(e) => item.onChange(Number(e.target.value))}
-                        className="w-full accent-[#45B58A] h-1.5 bg-[#161B18] rounded-lg cursor-pointer"
-                      />
-                    </div>
-                  );
-                })}
+              <div className="space-y-3.5 p-4 rounded-xl bg-[#F7F6F2] border border-[#E8E6DF]">
+                {/* Visual */}
+                <div>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-[#202722] font-semibold flex items-center gap-1.5">
+                      <ImageIcon className="w-3.5 h-3.5 text-[#245B45]" /> Visual Weight (OpenCLIP)
+                    </span>
+                    <span className="font-mono text-[#245B45] font-bold tabular-nums">{visualWeight}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="80"
+                    step="5"
+                    value={visualWeight}
+                    onChange={(e) => setVisualWeight(Number(e.target.value))}
+                    className="w-full accent-[#245B45] h-1.5 bg-[#E8E6DF] rounded-lg cursor-pointer"
+                  />
+                </div>
+
+                {/* Textual */}
+                <div>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-[#202722] font-semibold flex items-center gap-1.5">
+                      <FileText className="w-3.5 h-3.5 text-[#245B45]" /> Semantic Text Weight (S-BERT)
+                    </span>
+                    <span className="font-mono text-[#245B45] font-bold tabular-nums">{textualWeight}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="80"
+                    step="5"
+                    value={textualWeight}
+                    onChange={(e) => setTextualWeight(Number(e.target.value))}
+                    className="w-full accent-[#245B45] h-1.5 bg-[#E8E6DF] rounded-lg cursor-pointer"
+                  />
+                </div>
+
+                {/* Location */}
+                <div>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-[#202722] font-semibold flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#245B45]" /> Location Proximity Weight
+                    </span>
+                    <span className="font-mono text-[#245B45] font-bold tabular-nums">{locationWeight}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="50"
+                    step="5"
+                    value={locationWeight}
+                    onChange={(e) => setLocationWeight(Number(e.target.value))}
+                    className="w-full accent-[#245B45] h-1.5 bg-[#E8E6DF] rounded-lg cursor-pointer"
+                  />
+                </div>
+
+                {/* Time */}
+                <div>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-[#202722] font-semibold flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-[#245B45]" /> Time Decay Weight
+                    </span>
+                    <span className="font-mono text-[#245B45] font-bold tabular-nums">{timeWeight}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="40"
+                    step="5"
+                    value={timeWeight}
+                    onChange={(e) => setTimeWeight(Number(e.target.value))}
+                    className="w-full accent-[#245B45] h-1.5 bg-[#E8E6DF] rounded-lg cursor-pointer"
+                  />
+                </div>
+
+                {/* Attributes */}
+                <div>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-[#202722] font-semibold flex items-center gap-1.5">
+                      <Tag className="w-3.5 h-3.5 text-[#245B45]" /> Categorical Attributes &amp; Color
+                    </span>
+                    <span className="font-mono text-[#245B45] font-bold tabular-nums">{attributeWeight}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="40"
+                    step="5"
+                    value={attributeWeight}
+                    onChange={(e) => setAttributeWeight(Number(e.target.value))}
+                    className="w-full accent-[#245B45] h-1.5 bg-[#E8E6DF] rounded-lg cursor-pointer"
+                  />
+                </div>
               </div>
 
-              {/* Actions */}
-              <div className="flex items-center justify-between gap-3 pt-1">
+              {/* Action Buttons */}
+              <div className="flex items-center justify-between gap-3 pt-2">
                 <button
                   type="button"
                   onClick={handleResetBaseline}
                   disabled={isLoading}
-                  className="px-3.5 py-2 text-xs font-medium text-[#9AA49C] hover:text-[#F3F4EF] bg-[#101311] border border-[#252E27] hover:border-[#38473C] rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="px-3.5 py-2 text-xs font-semibold text-[#58605B] hover:text-[#202722] bg-[#FFFFFF] hover:bg-[#F2F1ED] border border-[#E8E6DF] rounded-full transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset Baseline</span>
+                  <span>Reset to Baseline</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleApplyTuning}
                   disabled={isLoading || !isNormalized}
-                  className="px-4 py-2 text-xs font-semibold text-[#0D120F] bg-[#45B58A] hover:bg-[#3CA37C] rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-40 whitespace-nowrap"
+                  className="px-5 py-2 text-xs font-semibold text-white bg-[#245B45] hover:bg-[#1C4736] rounded-full transition flex items-center gap-1.5 cursor-pointer disabled:opacity-40 shadow-sm"
                 >
                   {isLoading ? (
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                   ) : (
                     <Sparkles className="w-3.5 h-3.5" />
                   )}
-                  <span>Apply Weights</span>
+                  <span>Apply &amp; Tune Weights</span>
                 </button>
               </div>
 
+              {/* Cache & Architecture Telemetry Box */}
               {telemetry && (
-                <div className="p-4 rounded-xl bg-[#101311] border border-[#252E27] text-xs text-[#9AA49C] space-y-2.5">
+                <div className="p-3.5 rounded-xl bg-[#F7F6F2] border border-[#E8E6DF] text-xs text-[#58605B] space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-medium text-[#F3F4EF] flex items-center gap-1.5">
-                      <Cpu className="w-3.5 h-3.5 text-[#45B58A]" />
-                      Embedding Cache Summary
+                    <span className="font-semibold text-[#202722] flex items-center gap-1.5">
+                      <Cpu className="w-3.5 h-3.5 text-[#245B45]" />
+                      Live Cache &amp; Resilience Telemetry:
                     </span>
-                    <span className="text-[11px] font-medium text-[#45B58A]">Active</span>
+                    <span className="text-[10px] font-semibold text-[#002115] bg-[#E4F5E4] px-2.5 py-0.5 rounded-full border border-[#245B45]/20">
+                      Active
+                    </span>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] font-mono tabular-nums">
-                    <div className="p-2.5 rounded-lg bg-[#161B18] border border-[#252E27]">
-                      <span className="block text-[#6D7870]">Match Cache TTL</span>
-                      <span className="text-[#F3F4EF] font-medium">30s</span>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] font-mono">
+                    <div className="p-2.5 rounded-lg bg-[#FFFFFF] border border-[#E8E6DF]">
+                      <span className="block text-[#58605B]">Backend Match TTL</span>
+                      <span className="text-[#202722] font-bold">30s In-Memory</span>
                     </div>
-                    <div className="p-2.5 rounded-lg bg-[#161B18] border border-[#252E27]">
-                      <span className="block text-[#6D7870]">Image Cache</span>
-                      <span className="text-[#F3F4EF] font-medium">
-                        {telemetry.aiServiceCache?.imageCacheEntries ?? "LRU"}
+                    <div className="p-2.5 rounded-lg bg-[#FFFFFF] border border-[#E8E6DF]">
+                      <span className="block text-[#58605B]">Image Vector Cache</span>
+                      <span className="text-[#202722] font-bold">
+                        {telemetry.aiServiceCache?.imageCacheEntries ?? "Active (LRU)"}
                       </span>
                     </div>
-                    <div className="p-2.5 rounded-lg bg-[#161B18] border border-[#252E27]">
-                      <span className="block text-[#6D7870]">Text Cache</span>
-                      <span className="text-[#F3F4EF] font-medium">
-                        {telemetry.aiServiceCache?.textCacheEntries ?? "LRU"}
+                    <div className="p-2.5 rounded-lg bg-[#FFFFFF] border border-[#E8E6DF]">
+                      <span className="block text-[#58605B]">Text Vector Cache</span>
+                      <span className="text-[#202722] font-bold">
+                        {telemetry.aiServiceCache?.textCacheEntries ?? "Active (LRU)"}
                       </span>
                     </div>
                   </div>
@@ -390,41 +433,43 @@ export default function WeightsModal({ isOpen, onClose }: WeightsModalProps) {
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="p-4 rounded-xl bg-[#101311] border border-[#252E27]">
-                <span className="text-[11px] font-medium text-[#45B58A] block mb-1">
-                  Baseline Formula
+              {/* Formula Display */}
+              <div className="p-4 rounded-xl bg-[#F7F6F2] border border-[#E8E6DF]">
+                <span className="text-[11px] font-semibold tracking-wider uppercase text-[#245B45] block mb-1">
+                  Default Scoring Formula
                 </span>
-                <code className="text-xs sm:text-sm font-mono block text-[#F3F4EF] tabular-nums">
-                  Score = 0.40(S_img) + 0.25(S_txt) + 0.15(S_loc) + 0.10(S_time) + 0.10(S_attr)
+                <code className="text-sm font-mono block text-[#245B45] font-semibold">
+                  Score = 0.20(Photo) + 0.30(Text) + 0.15(Location) + 0.15(Time) + 0.20(Details)
                 </code>
-                <p className="text-xs text-[#9AA49C] mt-2">
-                  Validated on 350 ground-truth lost and found pairs in the Sylhet benchmark dataset.
+                <p className="text-xs text-[#58605B] mt-2">
+                  Used across FindIt to rank possible lost-and-found matches. If an item has no photo, its weight is redistributed to text and details.
                 </p>
               </div>
 
+              {/* Breakdown cards */}
               <div className="space-y-3">
                 {weightsSpec.map((w, index) => {
                   const Icon = w.icon;
                   return (
                     <div
                       key={index}
-                      className="p-3.5 rounded-xl border border-[#252E27] bg-[#101311] flex flex-col sm:flex-row sm:items-start gap-3"
+                      className="p-3.5 rounded-xl border border-[#E8E6DF] bg-[#FFFFFF] flex flex-col sm:flex-row sm:items-start gap-3"
                     >
-                      <div className="flex items-center gap-2.5 min-w-[210px]">
-                        <div className="w-8 h-8 rounded-lg bg-[#161B18] border border-[#252E27] text-[#45B58A] flex items-center justify-center shrink-0">
+                      <div className="flex items-center gap-2 sm:gap-3 min-w-[200px]">
+                        <div className="p-2 rounded-lg bg-[#E4F5E4] border border-[#245B45]/15 text-[#245B45]">
                           <Icon className="w-4 h-4" />
                         </div>
                         <div>
-                          <h4 className="text-xs font-semibold text-[#F3F4EF]">{w.factor}</h4>
-                          <span className="text-[11px] font-mono text-[#45B58A] tabular-nums">
+                          <h4 className="text-sm font-semibold text-[#202722]">{w.factor}</h4>
+                          <span className="inline-block text-xs font-bold text-[#245B45]">
                             Default: {w.weight}
                           </span>
                         </div>
                       </div>
-                      <div className="flex-1 text-xs text-[#9AA49C]">
+                      <div className="flex-1 text-xs text-[#58605B]">
                         <p className="leading-relaxed">{w.description}</p>
-                        <div className="mt-1 text-[11px] text-[#6D7870] font-mono">
-                          Model: <span className="text-[#9AA49C]">{w.model}</span>
+                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[#58605B] font-mono">
+                          <span className="font-semibold text-[#202722]">Model:</span> {w.model}
                         </div>
                       </div>
                     </div>
@@ -432,11 +477,15 @@ export default function WeightsModal({ isOpen, onClose }: WeightsModalProps) {
                 })}
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#101311] border border-[#252E27] text-[#9AA49C] flex items-start gap-2.5">
-                <ShieldAlert className="w-4 h-4 text-[#45B58A] shrink-0 mt-0.5" />
+              {/* Ethics / Verification Notice */}
+              <div className="p-3.5 rounded-xl bg-[#FFEFD6] border border-[#B89B63]/35 text-[#261900] flex items-start gap-2.5">
+                <ShieldAlert className="w-5 h-5 text-[#9A7B3E] shrink-0 mt-0.5" />
                 <div className="text-xs">
-                  <span className="font-semibold text-[#F3F4EF]">Human-in-the-Loop Safeguard:</span>{" "}
-                  AI matching ranks candidates only and never approves ownership or releases an item without staff review.
+                  <span className="font-semibold text-[#202722]">Ownership Verification Safeguard:</span>
+                  <p className="mt-0.5 leading-relaxed text-[#58605B]">
+                    The AI system ranks candidates and explains why they match. By design,{" "}
+                    <strong className="text-[#202722]">the AI will NEVER automatically confirm ownership or release an item</strong>. Final release requires manual review by authorized verification administrators.
+                  </p>
                 </div>
               </div>
             </div>
@@ -444,14 +493,14 @@ export default function WeightsModal({ isOpen, onClose }: WeightsModalProps) {
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3.5 border-t border-[#252E27] bg-[#121614] flex items-center justify-between">
-          <span className="text-xs text-[#6D7870] flex items-center gap-1.5">
-            <Database className="w-3.5 h-3.5 text-[#45B58A]" />
-            Persistent Vector Index
+        <div className="px-6 py-4 border-t border-[#E8E6DF] bg-[#F7F6F2] flex items-center justify-between">
+          <span className="text-[11px] text-[#58605B] flex items-center gap-1.5">
+            <Database className="w-3.5 h-3.5 text-[#245B45]" />
+            MongoDB Vector Persistent Cache &bull; Resilient Fallbacks
           </span>
           <button
             onClick={onClose}
-            className="px-4 py-1.5 text-xs font-medium text-[#F3F4EF] bg-[#1C231E] border border-[#252E27] rounded-lg hover:border-[#38473C] transition-colors cursor-pointer"
+            className="px-4 py-2 text-xs font-semibold text-[#202722] bg-[#FFFFFF] border border-[#E8E6DF] rounded-full hover:bg-[#F2F1ED] transition cursor-pointer"
           >
             Close
           </button>

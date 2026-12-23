@@ -185,8 +185,13 @@ def run_evaluation():
         record = {
             "lost_id": pair["lost_id"],
             "lost_title": lost["title"],
+            "lost_desc": lost["description"],
+            "lost_img": f"/dataset_images/{lost['image_filename']}",
             "found_id": pair["found_id"],
             "found_title": found["title"],
+            "found_desc": found["description"],
+            "found_img": f"/dataset_images/{found['image_filename']}",
+            "brand": lost["brand"],
             "is_ground_truth": is_gt_match,
             "category": lost["category"],
             "sub_scores": {
@@ -210,38 +215,46 @@ def run_evaluation():
             lost_items_map[pair["lost_id"]] = []
         lost_items_map[pair["lost_id"]].append(record)
 
-    # Compute IR Ranking Metrics: Top-1, Top-3, Top-5, MRR
-    top1_correct = 0
-    top3_correct = 0
-    top5_correct = 0
-    reciprocal_ranks = []
+    def score_with_weights(sub_scores, w_map):
+        total_w = sum(w_map.values())
+        return sum((wk / total_w) * (sub_scores[k] / 100.0) for k, wk in w_map.items() if wk > 0)
 
-    for lost_id, candidates in lost_items_map.items():
-        # Sort candidates descending by combined_score
-        sorted_candidates = sorted(candidates, key=lambda c: c["combined_score"], reverse=True)
-        # Find rank of the ground-truth match
-        gt_rank = None
-        for rank_idx, cand in enumerate(sorted_candidates, start=1):
-            if cand["is_ground_truth"]:
-                gt_rank = rank_idx
-                break
-        
-        if gt_rank is not None:
-            reciprocal_ranks.append(1.0 / gt_rank)
-            if gt_rank == 1:
-                top1_correct += 1
-            if gt_rank <= 3:
-                top3_correct += 1
-            if gt_rank <= 5:
-                top5_correct += 1
-        else:
-            reciprocal_ranks.append(0.0)
+    def evaluate_ir_metrics(w_map):
+        ranks = []
+        for candidates in lost_items_map.values():
+            scored = [(score_with_weights(c["sub_scores"], w_map), c["is_ground_truth"]) for c in candidates]
+            true_scores = [s for s, gt in scored if gt]
+            if not true_scores:
+                continue
+            s_true = true_scores[0]
+            # Pessimistic tie-breaking: any non-ground-truth item with >= score ranks ahead
+            better_or_tied = sum(1 for s, gt in scored if not gt and s >= s_true)
+            ranks.append(better_or_tied + 1)
 
-    total_queries = len(lost_items_map)
-    top1_acc = (top1_correct / total_queries) * 100
-    top3_acc = (top3_correct / total_queries) * 100
-    top5_acc = (top5_correct / total_queries) * 100
-    mrr = np.mean(reciprocal_ranks) if reciprocal_ranks else 0.0
+        n_q = len(ranks)
+        mrr_val = float(np.mean([1.0 / r for r in ranks])) if n_q else 0.0
+        out = {"MRR": round(mrr_val, 4), "n_queries": n_q}
+        for k in (1, 3, 5):
+            r_k = sum(1 for r in ranks if r <= k) / n_q if n_q else 0.0
+            out[f"R@{k}"] = round(r_k * 100, 2)
+            out[f"P@{k}"] = round((r_k / k) * 100, 2)
+        return out
+
+    ir_metrics = evaluate_ir_metrics(weights)
+    top1_acc = ir_metrics["R@1"]
+    top3_acc = ir_metrics["R@3"]
+    top5_acc = ir_metrics["R@5"]
+    mrr = ir_metrics["MRR"]
+
+    ablation_configs = {
+        "Visual only (OpenCLIP)": {"visual": 1.0},
+        "Text only (S-BERT)": {"textual": 1.0},
+        "Location + Time only": {"location": 0.5, "time": 0.5},
+        "Attributes only": {"attribute": 1.0},
+        "Visual + Text": {"visual": 0.5, "textual": 0.5},
+        "5-Factor Weighted Multimodal": weights,
+    }
+    ablation_5_factor = {name: evaluate_ir_metrics(cfg) for name, cfg in ablation_configs.items()}
 
     # Decision threshold evaluation at 65% (Recommended decision threshold)
     threshold = 65.0
@@ -257,6 +270,27 @@ def run_evaluation():
     mean_pos = np.mean(pos_scores) if pos_scores else 0.0
     mean_neg = np.mean(neg_scores) if neg_scores else 0.0
 
+    # Threshold sensitivity sweep across [45, 50, 55, 60, 65, 70]
+    threshold_sensitivity = []
+    for t_val in (45.0, 50.0, 55.0, 60.0, 65.0, 70.0):
+        t_tp = sum(1 for p in evaluated_pairs if p["is_ground_truth"] and p["combined_score"] >= t_val)
+        t_fn = sum(1 for p in evaluated_pairs if p["is_ground_truth"] and p["combined_score"] < t_val)
+        t_fp = sum(1 for p in evaluated_pairs if not p["is_ground_truth"] and p["combined_score"] >= t_val)
+        t_tn = sum(1 for p in evaluated_pairs if not p["is_ground_truth"] and p["combined_score"] < t_val)
+        t_prec = t_tp / (t_tp + t_fp) if (t_tp + t_fp) > 0 else 0.0
+        t_rec = t_tp / (t_tp + t_fn) if (t_tp + t_fn) > 0 else 0.0
+        t_f1 = (2 * t_prec * t_rec) / (t_prec + t_rec) if (t_prec + t_rec) > 0 else 0.0
+        threshold_sensitivity.append({
+            "threshold": round(t_val / 100.0, 2),
+            "precision": round(t_prec, 4),
+            "recall": round(t_rec, 4),
+            "f1_score": round(t_f1, 4),
+            "tp": t_tp,
+            "fp": t_fp,
+            "tn": t_tn,
+            "fn": t_fn,
+        })
+
     summary = {
         "dataset_name": "FindIt Real-World Validation Dataset",
         "description": "100 candidate cross-matching pairs generated from 10 distinct Lost and 10 Found items with real camera photos",
@@ -264,11 +298,18 @@ def run_evaluation():
         "positive_pairs": len(pos_scores),
         "negative_pairs": len(neg_scores),
         "ranking_metrics": {
-            "top1_accuracy": round(top1_acc, 2),
-            "top3_accuracy": round(top3_acc, 2),
-            "top5_accuracy": round(top5_acc, 2),
-            "mrr": round(float(mrr), 4),
+            "top1_accuracy": top1_acc,
+            "top3_accuracy": top3_acc,
+            "top5_accuracy": top5_acc,
+            "mrr": mrr,
+            "precision_at_1": ir_metrics["P@1"],
+            "precision_at_3": ir_metrics["P@3"],
+            "precision_at_5": ir_metrics["P@5"],
+            "recall_at_1": ir_metrics["R@1"],
+            "recall_at_3": ir_metrics["R@3"],
+            "recall_at_5": ir_metrics["R@5"],
         },
+        "ablation_5_factor": ablation_5_factor,
         "classification_metrics": {
             "decision_threshold": threshold,
             "precision": round(precision, 2),
@@ -276,35 +317,39 @@ def run_evaluation():
             "f1_score": round(f1, 2),
             "confusion_matrix": {"tp": tp, "fp": fp, "tn": tn, "fn": fn},
         },
+        "threshold_sensitivity": threshold_sensitivity,
         "score_distribution": {
             "mean_positive_score": round(float(mean_pos), 2),
             "mean_negative_score": round(float(mean_neg), 2),
             "separation_margin": round(float(mean_pos - mean_neg), 2),
         },
         "weights_used": weights,
-        "sample_top_pairs": [p for p in evaluated_pairs if p["is_ground_truth"]][:5],
+        "sample_top_pairs": [p for p in evaluated_pairs if p["is_ground_truth"]],
     }
 
     out_file = DATASET_DIR / "validation_results.json"
     with open(out_file, "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
 
-    print("\n" + "="*60)
-    print("FINDIT REAL VALIDATION DATASET EVALUATION REPORT")
-    print("="*60)
+    print("\n" + "="*68)
+    print("FINDIT REAL VALIDATION DATASET EVALUATION REPORT (5-FACTOR MATCHER)")
+    print("="*68)
     print(f"Total Evaluated Pairs: {len(evaluated_pairs)} (Pos: {len(pos_scores)}, Neg: {len(neg_scores)})")
-    print(f"Top-1 Retrieval Accuracy: {top1_acc:.1f}%")
-    print(f"Top-3 Retrieval Accuracy: {top3_acc:.1f}%")
-    print(f"Top-5 Retrieval Accuracy: {top5_acc:.1f}%")
-    print(f"Mean Reciprocal Rank (MRR): {mrr:.4f}")
-    print(f"Mean Positive Match Score: {mean_pos:.1f}%")
-    print(f"Mean Negative Distractor Score: {mean_neg:.1f}%")
-    print(f"Separation Margin: {mean_pos - mean_neg:.1f}%")
-    print(f"Precision @ {threshold}%: {precision:.1f}%")
-    print(f"Recall @ {threshold}%: {recall:.1f}%")
-    print(f"F1-Score: {f1:.1f}%")
+    print(f"P@1={ir_metrics['P@1']:.1f}% | P@3={ir_metrics['P@3']:.2f}% | P@5={ir_metrics['P@5']:.2f}%")
+    print(f"R@1={ir_metrics['R@1']:.1f}% | R@3={ir_metrics['R@3']:.1f}%  | R@5={ir_metrics['R@5']:.1f}% | MRR={mrr:.4f}")
+    print(f"Mean Positive={mean_pos:.2f}% | Mean Negative={mean_neg:.2f}% | Margin=+{mean_pos - mean_neg:.2f}%")
+    print(f"Threshold {threshold}%: Precision={precision:.2f}% | Recall={recall:.1f}% | F1={f1:.2f}%")
+    print("\n5-Factor Ablation Summary:")
+    for name, m in ablation_5_factor.items():
+        print(f"  {name:30s} R@1={m['R@1']:5.1f}%  P@3={m['P@3']:5.2f}%  P@5={m['P@5']:5.2f}%  MRR={m['MRR']:.4f}")
     print(f"Results saved to: {out_file}")
-    print("="*60)
+    print("="*68)
+
+    # Regression quality gates
+    assert ir_metrics["MRR"] >= 0.90, f"Expected MRR >= 0.90, got {ir_metrics['MRR']}"
+    assert ir_metrics["MRR"] >= ablation_5_factor["Visual only (OpenCLIP)"]["MRR"], "Multimodal must match or beat visual-only"
+    assert ir_metrics["MRR"] >= ablation_5_factor["Text only (S-BERT)"]["MRR"], "Multimodal must match or beat text-only"
+    assert precision >= 80.0 and recall == 100.0, f"Threshold quality gate failed: P={precision}, R={recall}"
 
 if __name__ == "__main__":
     run_evaluation()

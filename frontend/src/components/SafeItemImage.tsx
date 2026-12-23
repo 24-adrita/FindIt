@@ -52,7 +52,7 @@ export default function SafeItemImage({
   return (
     <div className={`${containerClassName} relative overflow-hidden`}>
       {!isLoaded && (
-        <div className="absolute inset-0 bg-[#161C18] animate-pulse pointer-events-none" />
+        <div className="absolute inset-0 bg-[#F2F1ED] animate-pulse pointer-events-none" />
       )}
       <img
         ref={imgRef}
@@ -62,7 +62,9 @@ export default function SafeItemImage({
         decoding="async"
         onLoad={() => setLoadedSrc(resolvedSrc)}
         onError={() => setFailedSrc(resolvedSrc)}
-        className={`${className} relative z-1`}
+        className={`${className} relative z-1 transition-opacity duration-300 ${
+          isLoaded ? "opacity-100" : "opacity-0"
+        }`}
       />
     </div>
   );

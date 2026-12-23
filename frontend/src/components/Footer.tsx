@@ -2,153 +2,144 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Compass, Shield, X, Lock, FileText } from "lucide-react";
+import { X, Lock, FileText } from "lucide-react";
 import WeightsModal from "./WeightsModal";
-import ProposalModal from "./ProposalModal";
+import ScrollReveal from "./ScrollReveal";
 
 interface FooterProps {
   onOpenProposal?: () => void;
   onOpenWeights?: () => void;
 }
 
-export default function Footer({ onOpenProposal, onOpenWeights }: FooterProps) {
+export default function Footer({ onOpenWeights }: FooterProps) {
   const [legalModal, setLegalModal] = useState<"privacy" | "terms" | null>(null);
-  const [localWeightsOpen, setLocalWeightsOpen] = useState(false);
-  const [localProposalOpen, setLocalProposalOpen] = useState(false);
+  const [internalWeightsOpen, setInternalWeightsOpen] = useState(false);
 
   const handleOpenWeights = () => {
-    if (onOpenWeights) onOpenWeights();
-    else setLocalWeightsOpen(true);
-  };
-
-  const handleOpenProposal = () => {
-    if (onOpenProposal) onOpenProposal();
-    else setLocalProposalOpen(true);
+    if (onOpenWeights) {
+      onOpenWeights();
+    } else {
+      setInternalWeightsOpen(true);
+    }
   };
 
   return (
     <>
-      <footer className="w-full border-t border-[#252E27] bg-[#101311] text-[#9AA49C] pt-10 pb-8 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-[#1D241F]">
-            {/* Brand summary */}
-            <div className="md:col-span-5 space-y-3">
-              <div className="flex items-center gap-2.5">
-                <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-[#161B18] border border-[#252E27] text-[#45B58A]">
-                  <Compass className="w-4 h-4" />
+      <footer className="w-full border-t border-[#E8E6DF] bg-white text-[#58605B] mt-auto">
+        <ScrollReveal className="max-w-7xl mx-auto px-6 lg:px-12 py-10">
+          <div className="flex flex-col md:flex-row md:items-start justify-between gap-10">
+            {/* Brand Summary */}
+            <div className="space-y-2.5 max-w-xs">
+              <Link href="/" className="inline-flex items-center gap-2.5 group">
+                <span className="w-8 h-8 rounded-full bg-[#245B45] text-white flex items-center justify-center shrink-0">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.75" />
+                    <path
+                      d="M15.8 8.2L13.6 13.6L8.2 15.8L10.4 10.4L15.8 8.2Z"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinejoin="round"
+                    />
+                    <circle cx="12" cy="12" r="1.25" fill="currentColor" />
+                  </svg>
                 </span>
-                <span className="font-display text-base font-bold tracking-tight text-[#F3F4EF]">
-                  Find<span className="text-[#45B58A]">It</span>
+                <span className="font-headline text-[20px] font-semibold tracking-tight text-[#202722]">
+                  Find<span className="italic text-[#245B45]">It</span>
                 </span>
-              </div>
-              <p className="text-xs text-[#7E8980] leading-relaxed max-w-sm">
-                Explainable multimodal lost &amp; found recovery network for the Sylhet Metropolitan Area.
+              </Link>
+              <p className="text-[13px] text-[#58605B] leading-relaxed">
+                Trusted AI-powered lost &amp; found recovery platform for Sylhet.
               </p>
             </div>
 
-            {/* Links */}
-            <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-6 text-xs">
+            {/* Navigation Columns */}
+            <div className="flex flex-wrap gap-x-12 gap-y-6 text-[13px]">
               <div className="space-y-2.5">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#6D7870]">
-                  Platform
+                <h3 className="text-[12px] font-semibold uppercase tracking-wider text-[#202722]">
+                  Explore
                 </h3>
-                <ul className="space-y-2 text-[#9AA49C]">
+                <ul className="space-y-2 text-[#58605B]">
                   <li>
-                    <Link href="/explore" className="hover:text-[#F3F4EF] transition-colors">
-                      Explore Items
+                    <Link href="/explore" className="hover:text-[#245B45] transition-colors">
+                      Browse Items
                     </Link>
                   </li>
                   <li>
-                    <Link href="/#report-lost" className="hover:text-[#F3F4EF] transition-colors">
-                      Report Lost Item
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/#report-found" className="hover:text-[#F3F4EF] transition-colors">
-                      Report Found Item
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/map" className="hover:text-[#F3F4EF] transition-colors">
+                    <Link href="/map" className="hover:text-[#245B45] transition-colors">
                       Interactive Map
                     </Link>
                   </li>
                   <li>
-                    <Link href="/benchmark" className="text-[#45B58A] hover:text-[#62CCA3] font-medium transition-colors">
-                      AI Benchmark
+                    <Link href="/#how-it-works" className="hover:text-[#245B45] transition-colors">
+                      How It Works
                     </Link>
                   </li>
                 </ul>
               </div>
 
               <div className="space-y-2.5">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#6D7870]">
-                  Matching Engine
+                <h3 className="text-[12px] font-semibold uppercase tracking-wider text-[#202722]">
+                  Report
                 </h3>
-                <ul className="space-y-2 text-[#9AA49C]">
+                <ul className="space-y-2 text-[#58605B]">
                   <li>
-                    <button
-                      type="button"
-                      onClick={handleOpenWeights}
-                      className="hover:text-[#F3F4EF] transition-colors cursor-pointer text-left"
-                    >
-                      OpenCLIP Vision
-                    </button>
+                    <Link href="/?report=lost" className="hover:text-[#245B45] transition-colors">
+                      Report Lost Item
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/?report=found" className="hover:text-[#245B45] transition-colors">
+                      Report Found Item
+                    </Link>
                   </li>
                   <li>
                     <button
                       type="button"
                       onClick={handleOpenWeights}
-                      className="hover:text-[#F3F4EF] transition-colors cursor-pointer text-left"
+                      className="hover:text-[#245B45] transition-colors cursor-pointer text-left"
                     >
-                      S-BERT Semantics
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
-                      onClick={handleOpenWeights}
-                      className="hover:text-[#F3F4EF] transition-colors cursor-pointer text-left"
-                    >
-                      Spatiotemporal Weights
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
-                      onClick={handleOpenProposal}
-                      className="text-[#45B58A] hover:text-[#62CCA3] font-medium transition-colors cursor-pointer text-left"
-                    >
-                      System Architecture
+                      How Matching Works
                     </button>
                   </li>
                 </ul>
               </div>
 
               <div className="space-y-2.5">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#6D7870]">
-                  Project
+                <h3 className="text-[12px] font-semibold uppercase tracking-wider text-[#202722]">
+                  Built by
                 </h3>
-                <div className="space-y-1.5 text-[#9AA49C]">
-                  <p className="font-medium text-[#F3F4EF]">Farhana Nowshin</p>
-                  <p className="text-[11px] text-[#6D7870]">CSE, Metropolitan University</p>
-                  <div className="flex items-center gap-2.5 pt-1">
+                <div className="space-y-2 text-[#58605B]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[#202722] font-medium">Farhana Nowshin</span>
+                    <span className="text-[#E8E6DF]">·</span>
                     <a
                       href="https://github.com/farhananowshin"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="hover:text-[#F3F4EF] transition-colors"
+                      className="hover:text-[#245B45] transition-colors"
                     >
                       GitHub
                     </a>
-                    <span className="text-[#252E27]">&middot;</span>
+                    <span className="text-[#E8E6DF]">·</span>
                     <a
                       href="https://www.linkedin.com/in/farhana-nowshin-b36413298/"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="hover:text-[#F3F4EF] transition-colors"
+                      className="hover:text-[#245B45] transition-colors"
                     >
                       LinkedIn
+                    </a>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[#202722] font-medium">Adrita Chakraborty</span>
+                    <span className="text-[#E8E6DF]">·</span>
+                    <a
+                      href="https://github.com/24-adrita"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-[#245B45] transition-colors"
+                    >
+                      GitHub
                     </a>
                   </div>
                 </div>
@@ -156,103 +147,123 @@ export default function Footer({ onOpenProposal, onOpenWeights }: FooterProps) {
             </div>
           </div>
 
-          <div className="pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#6D7870]">
-            <p>&copy; 2026 FindIt. Sylhet, Bangladesh.</p>
+          {/* Bottom Legal Row */}
+          <div className="mt-8 pt-6 border-t border-[#E8E6DF] flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] text-[#747B75]">
+            <p>&copy; 2026 FindIt · Sylhet, Bangladesh</p>
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-5">
               <button
                 type="button"
                 onClick={() => setLegalModal("privacy")}
-                className="hover:text-[#F3F4EF] transition-colors cursor-pointer"
+                className="hover:text-[#202722] transition-colors cursor-pointer"
               >
-                Privacy Policy
+                Verification Privacy
               </button>
+              <span className="text-[#E8E6DF]">·</span>
               <button
                 type="button"
                 onClick={() => setLegalModal("terms")}
-                className="hover:text-[#F3F4EF] transition-colors cursor-pointer"
+                className="hover:text-[#202722] transition-colors cursor-pointer"
               >
                 Terms of Service
               </button>
-              <span className="inline-flex items-center gap-1 text-[#45B58A]">
-                <Shield className="w-3 h-3" />
-                Verified Ownership
-              </span>
             </div>
           </div>
-        </div>
+        </ScrollReveal>
       </footer>
 
+      {/* Privacy & Terms Modal */}
       {legalModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 linear-modal-backdrop">
-          <div className="relative w-full max-w-lg bg-[#161B18] text-[#F3F4EF] rounded-2xl border border-[#252E27] linear-modal-container overflow-hidden flex flex-col max-h-[85vh]">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#252E27]">
+        <div
+          onClick={() => setLegalModal(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#202722]/40 backdrop-blur-xs modal-backdrop-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            className="relative w-full max-w-lg bg-white text-[#202722] rounded-2xl shadow-xl border border-[#E8E6DF] overflow-hidden flex flex-col max-h-[85vh] modal-panel-in"
+          >
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#E8E6DF] bg-[#F7F6F2]">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-lg bg-[#1C231E] text-[#45B58A] border border-[#252E27]">
+                <div className="w-8 h-8 rounded-lg bg-[#E4F5E4] text-[#245B45] flex items-center justify-center">
                   {legalModal === "privacy" ? (
                     <Lock className="w-4 h-4" />
                   ) : (
                     <FileText className="w-4 h-4" />
                   )}
                 </div>
-                <h3 className="text-base font-semibold text-[#F3F4EF]">
-                  {legalModal === "privacy" ? "Privacy & Verification Policy" : "Platform Terms of Service"}
+                <h3 className="font-headline text-[20px] font-semibold text-[#202722]">
+                  {legalModal === "privacy" ? "Verification Privacy" : "Terms of Service"}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setLegalModal(null)}
-                className="p-1.5 rounded-lg text-[#9AA49C] hover:text-[#F3F4EF] hover:bg-[#1C231E] transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-full border border-[#E8E6DF] bg-white text-[#58605B] hover:text-[#202722] flex items-center justify-center transition cursor-pointer"
+                aria-label="Close modal"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto space-y-4 text-xs text-[#9AA49C] leading-relaxed">
+            <div className="p-6 overflow-y-auto space-y-4 text-[14px] text-[#58605B] leading-relaxed">
               {legalModal === "privacy" ? (
                 <>
-                  <div className="p-3.5 rounded-xl bg-[#101311] border border-[#252E27] text-[#F3F4EF] font-medium">
-                    FindIt uses privacy-preserving ownership verification. Sensitive identifying details are never shown publicly.
+                  <p className="p-3.5 rounded-xl bg-[#E4F5E4]/45 border border-[#245B45]/20 text-[#002115] font-medium">
+                    Sensitive ownership proof details are kept private and are never shown publicly.
+                  </p>
+                  <div className="space-y-1">
+                    <h4 className="font-semibold text-[#202722]">1. Private Verification Answers</h4>
+                    <p>
+                      Secret identifying details on found items (such as serial numbers or unique marks) are stored securely and only checked when someone submits a claim.
+                    </p>
                   </div>
-                  <h4 className="font-semibold text-[#F3F4EF] text-sm">1. Secret Question &amp; Verification Shield</h4>
-                  <p>
-                    When a found item is submitted, unique identifying answers (serial numbers, wallpaper descriptions, private markings) are stored securely. Claimants must answer these privately without seeing the answer upfront.
-                  </p>
-                  <h4 className="font-semibold text-[#F3F4EF] text-sm">2. Contact Information Security</h4>
-                  <p>
-                    Personal phone numbers and contact email addresses are masked by default and only disclosed to authenticated administrators or once a claim has been verified and approved.
-                  </p>
-                  <h4 className="font-semibold text-[#F3F4EF] text-sm">3. Multimodal Vector Processing</h4>
-                  <p>
-                    Photographs and item descriptions are transformed into mathematical vector embeddings (512-dim visual, 384-dim textual) for similarity computation.
-                  </p>
+                  <div className="space-y-1">
+                    <h4 className="font-semibold text-[#202722]">2. Contact Privacy</h4>
+                    <p>
+                      Phone numbers and email addresses stay hidden by default and are shared only for approved handovers.
+                    </p>
+                  </div>
+                  <div className="space-y-1">
+                    <h4 className="font-semibold text-[#202722]">3. Image &amp; Text Matching</h4>
+                    <p>
+                      Uploaded photos and item descriptions are used solely to calculate item match similarity within FindIt.
+                    </p>
+                  </div>
                 </>
               ) : (
                 <>
-                  <div className="p-3.5 rounded-xl bg-[#101311] border border-[#252E27] text-[#F3F4EF] font-medium">
-                    FindIt operates as a community recovery network for citizens across the Sylhet Metropolitan Area.
+                  <p className="p-3.5 rounded-xl bg-[#F2F1ED] border border-[#E8E6DF] text-[#202722] font-medium">
+                    FindIt helps people in Sylhet report and return lost belongings safely.
+                  </p>
+                  <div className="space-y-1">
+                    <h4 className="font-semibold text-[#202722]">1. Accurate Reporting</h4>
+                    <p>
+                      Please provide clear, honest details when reporting lost or found items so rightful owners can be verified quickly.
+                    </p>
                   </div>
-                  <h4 className="font-semibold text-[#F3F4EF] text-sm">1. Community Good Samaritan Guidelines</h4>
-                  <p>
-                    All items turned in should be treated with care. When finding electronics, wallets, or official documents, submit a report promptly to facilitate safe return.
-                  </p>
-                  <h4 className="font-semibold text-[#F3F4EF] text-sm">2. Safe Handover Points in Sylhet</h4>
-                  <p>
-                    Physical handovers take place at designated civic reception desks and verified collection points in Zindabazar, Amberkhana, and Shibganj.
-                  </p>
-                  <h4 className="font-semibold text-[#F3F4EF] text-sm">3. Fraud Prevention</h4>
-                  <p>
-                    Submitting false claims or impersonating rightful owners is strictly prohibited and subject to account suspension.
-                  </p>
+                  <div className="space-y-1">
+                    <h4 className="font-semibold text-[#202722]">2. Safe Handover</h4>
+                    <p>
+                      Meet at safe, well-lit public places in Sylhet (such as Zindabazar or Amberkhana) when returning items.
+                    </p>
+                  </div>
+                  <div className="space-y-1">
+                    <h4 className="font-semibold text-[#202722]">3. False Claims</h4>
+                    <p>
+                      Submitting false ownership claims is prohibited and may result in account suspension.
+                    </p>
+                  </div>
                 </>
               )}
             </div>
 
-            <div className="px-6 py-4 border-t border-[#252E27] flex justify-end">
+            <div className="px-6 py-3.5 border-t border-[#E8E6DF] bg-[#F7F6F2] flex justify-end">
               <button
                 type="button"
                 onClick={() => setLegalModal(null)}
-                className="px-4 py-2 rounded-lg bg-[#45B58A] hover:bg-[#4EC497] text-[#0D120F] font-semibold text-xs transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-[#245B45] hover:bg-[#202722] text-white font-medium text-[12px] transition cursor-pointer"
               >
                 Close
               </button>
@@ -261,15 +272,12 @@ export default function Footer({ onOpenProposal, onOpenWeights }: FooterProps) {
         </div>
       )}
 
-      <WeightsModal
-        isOpen={localWeightsOpen}
-        onClose={() => setLocalWeightsOpen(false)}
-      />
-
-      <ProposalModal
-        isOpen={localProposalOpen}
-        onClose={() => setLocalProposalOpen(false)}
-      />
+      {!onOpenWeights && (
+        <WeightsModal
+          isOpen={internalWeightsOpen}
+          onClose={() => setInternalWeightsOpen(false)}
+        />
+      )}
     </>
   );
 }

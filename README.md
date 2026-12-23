@@ -2,6 +2,10 @@
 
 FindIt is an intelligent, privacy-first, explainable lost-and-found matching platform engineered for universities and metropolitan municipal districts (e.g., Sylhet Metropolitan Network). The platform bridges citizen lost/found reporting with dual-encoder multimodal AI, zero-knowledge ownership verification, and an explainable 5-factor scoring engine.
 
+## 🌐 Live Website
+
+* **Live Demo:** https://find-it-neon-ten.vercel.app
+
 ---
 
 ## 🏗️ System Architecture & End-to-End Pipeline

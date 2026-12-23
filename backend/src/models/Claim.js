@@ -26,9 +26,8 @@ const ClaimSchema = new mongoose.Schema(
     },
     proofDetails: {
       type: String,
-      required: [true, "Proof and distinguishing details are required"],
       trim: true,
-      minlength: [5, "Proof details must be at least 5 characters"],
+      default: "",
       maxlength: [2000, "Proof details cannot exceed 2000 characters"],
     },
     status: {

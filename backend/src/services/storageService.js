@@ -27,11 +27,9 @@ if (isCloudinaryConfigured) {
  * @param {object} reqContext - { protocol, host }
  * @returns {Promise<{ url: string, path: string, isCloud: boolean, publicId?: string }>}
  */
-async function uploadFile(file, reqContext = {}) {
+async function uploadFile(file) {
   const localRelativePath = `uploads/${file.filename}`;
-  const defaultLocalUrl = reqContext.protocol && reqContext.host
-    ? `${reqContext.protocol}://${reqContext.host}/uploads/${file.filename}`
-    : `/${localRelativePath}`;
+  const defaultLocalUrl = `/${localRelativePath}`;
 
   // If Cloudinary is not configured, fall back to local disk URL
   if (!isCloudinaryConfigured) {

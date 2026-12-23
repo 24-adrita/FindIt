@@ -5,11 +5,16 @@ import type {
   Map as LeafletMap,
   Marker as LeafletMarker,
   LayerGroup as LeafletLayerGroup,
-  Circle as LeafletCircle,
   PopupEvent,
+  CircleMarker as LeafletCircleMarker,
 } from "leaflet";
-import { RotateCcw, Layers } from "lucide-react";
-import { StoredItemReport, CAMPUS_LOCATIONS } from "../../types/item";
+import { Crosshair, RotateCcw } from "lucide-react";
+import {
+  StoredItemReport,
+  CAMPUS_LOCATIONS,
+  resolveCampusLocation,
+  formatItemCategory,
+} from "../../types/item";
 import { resolveImageUrl } from "../../services/api";
 import { attachStreetMapLayer } from "../../lib/streetMapLayer";
 
@@ -22,16 +27,7 @@ interface MapCanvasProps {
   onSelectZone?: (zoneId: string) => void;
 }
 
-const SYLHET_METRO_CENTER: [number, number] = [24.896, 91.905];
-
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
-}
+const SYLHET_METRO_CENTER: [number, number] = [24.8949, 91.8687];
 
 export default function MapCanvas({
   items,
@@ -45,16 +41,15 @@ export default function MapCanvas({
   const mapInstanceRef = useRef<LeafletMap | null>(null);
   const markersLayerRef = useRef<LeafletLayerGroup | null>(null);
   const leafletModuleRef = useRef<typeof import("leaflet") | null>(null);
-  const zoneCirclesRef = useRef<Record<string, LeafletCircle>>({});
-  const markersMapRef = useRef<{
-    [key: string]: { marker: LeafletMarker; latLng: [number, number]; isLost: boolean };
-  }>({});
+  const markersMapRef = useRef<{ [key: string]: { marker: LeafletMarker; latLng: [number, number] } }>({});
+  const userMarkerRef = useRef<LeafletCircleMarker | null>(null);
   const flyToTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const itemsRef = useRef(items);
   const onFindMatchesRef = useRef(onFindMatches);
   const onClaimItemRef = useRef(onClaimItem);
   const onSelectZoneRef = useRef(onSelectZone);
+
   useEffect(() => {
     itemsRef.current = items;
     onFindMatchesRef.current = onFindMatches;
@@ -63,6 +58,8 @@ export default function MapCanvas({
   }, [items, onFindMatches, onClaimItem, onSelectZone]);
 
   const [mapReady, setMapReady] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [locationNotice, setLocationNotice] = useState<string | null>(null);
 
   const cleanTitle = (title?: string) => {
     if (!title) return "Item";
@@ -84,7 +81,9 @@ export default function MapCanvas({
         try {
           mapInstanceRef.current.stop();
           mapInstanceRef.current.remove();
-        } catch {}
+        } catch {
+          // ignore
+        }
         mapInstanceRef.current = null;
       }
 
@@ -97,6 +96,9 @@ export default function MapCanvas({
 
       L.control.zoom({ position: "bottomright" }).addTo(map);
 
+      mapInstanceRef.current = map;
+      leafletModuleRef.current = L;
+
       void attachStreetMapLayer(
         L,
         map,
@@ -104,81 +106,41 @@ export default function MapCanvas({
         "FindIt Sylhet"
       );
 
-      const zoneCircles: Record<string, LeafletCircle> = {};
-
       CAMPUS_LOCATIONS.forEach((loc) => {
-        if (!loc.lat || !loc.lng || loc.id === "other") return;
+        if (!loc.lat || !loc.lng) return;
 
         const zoneCircle = L.circle([loc.lat, loc.lng], {
-          color: "#059669",
-          opacity: 0.28,
-          fillColor: "#10B981",
-          fillOpacity: 0.03,
-          radius: 175,
-          weight: 1,
-          dashArray: "4, 4",
+          color: "#245B45",
+          fillColor: "#245B45",
+          fillOpacity: 0.07,
+          radius: 120,
+          weight: 1.5,
+          dashArray: "3, 3",
         }).addTo(map);
 
         zoneCircle.bindTooltip(
-          `<div style="font-family: inherit; font-size: 11px; line-height: 1.35;">
-             <div style="font-weight: 600; color: #0F172A;">${escapeHtml(loc.name)}</div>
-             <div style="font-size: 10px; color: #059669; margin-top: 1px;">${escapeHtml(loc.zone)}</div>
+          `<div style="font-family: inherit; font-size: 11px;">
+             <b style="color: #202722;">${loc.name.split(" (")[0]}</b><br/>
+             <span style="font-size: 10px; color: #245B45;">${loc.zone} · Click to filter</span>
            </div>`,
           {
             permanent: false,
             direction: "top",
-            offset: [0, -6],
             className: "custom-leaflet-tooltip",
           }
         );
 
         zoneCircle.on("click", () => {
-          onSelectZoneRef.current?.(loc.id);
-          map.flyTo([loc.lat!, loc.lng!], 15, { duration: 0.8 });
-        });
-
-        const hubAnchorIcon = L.divIcon({
-          className: "sylhet-hub-anchor",
-          html: `<div style="
-            width: 10px;
-            height: 10px;
-            border-radius: 9999px;
-            background: #FFFFFF;
-            border: 2px solid #059669;
-            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.22);
-            cursor: pointer;
-          "></div>`,
-          iconSize: [10, 10],
-          iconAnchor: [5, 5],
-        });
-
-        const hubMarker = L.marker([loc.lat, loc.lng], {
-          icon: hubAnchorIcon,
-          zIndexOffset: -100,
-        }).addTo(map);
-
-        hubMarker.bindTooltip(
-          `<div style="font-family: inherit; font-size: 11px; line-height: 1.35;">
-             <div style="font-weight: 600; color: #0F172A;">${escapeHtml(loc.name)}</div>
-             <div style="font-size: 10px; color: #059669; margin-top: 1px;">${escapeHtml(loc.zone)}</div>
-           </div>`,
-          {
-            permanent: false,
-            direction: "top",
-            offset: [0, -6],
-            className: "custom-leaflet-tooltip",
+          if (onSelectZoneRef.current) {
+            onSelectZoneRef.current(loc.id);
           }
-        );
-
-        hubMarker.on("click", () => {
-          onSelectZoneRef.current?.(loc.id);
-          map.flyTo([loc.lat!, loc.lng!], 15, { duration: 0.8 });
+          try {
+            map.flyTo([loc.lat!, loc.lng!], 15, { duration: 0.7 });
+          } catch {
+            // ignore
+          }
         });
-
-        zoneCircles[loc.id] = zoneCircle;
       });
-
-      zoneCirclesRef.current = zoneCircles;
 
       const markersLayer = L.layerGroup().addTo(map);
       markersLayerRef.current = markersLayer;
@@ -207,28 +169,12 @@ export default function MapCanvas({
               if (target && onClaimItemRef.current) onClaimItemRef.current(target);
             });
           }
-        } catch {}
+        } catch {
+          // ignore
+        }
       });
 
       setMapReady(true);
-
-      const resizeTimer = window.setTimeout(() => {
-        if (isSubscribed && mapInstanceRef.current === map) {
-          map.invalidateSize();
-        }
-      }, 150);
-      (map as LeafletMap & { __resizeTimer?: number }).__resizeTimer = resizeTimer;
-
-      if (typeof ResizeObserver !== "undefined" && mapContainerRef.current) {
-        const ro = new ResizeObserver((entries) => {
-          const rect = entries[0]?.contentRect;
-          if (!isSubscribed || mapInstanceRef.current !== map) return;
-          if (rect && (rect.width === 0 || rect.height === 0)) return;
-          map.invalidateSize();
-        });
-        ro.observe(mapContainerRef.current);
-        (map as LeafletMap & { __ro?: ResizeObserver }).__ro = ro;
-      }
     });
 
     return () => {
@@ -239,64 +185,21 @@ export default function MapCanvas({
       }
       if (mapInstanceRef.current) {
         try {
-          const m = mapInstanceRef.current as LeafletMap & {
-            __ro?: ResizeObserver;
-            __resizeTimer?: number;
-          };
-          if (m.__resizeTimer !== undefined) window.clearTimeout(m.__resizeTimer);
-          if (m.__ro) m.__ro.disconnect();
           mapInstanceRef.current.stop();
           mapInstanceRef.current.closePopup();
           mapInstanceRef.current.remove();
-        } catch {}
+        } catch {
+          // ignore
+        }
         mapInstanceRef.current = null;
       }
       markersLayerRef.current = null;
       leafletModuleRef.current = null;
-      zoneCirclesRef.current = {};
     };
   }, []);
 
-  const createMarkerIcon = (
-    L: typeof import("leaflet"),
-    isLost: boolean,
-    isFocused: boolean
-  ) => {
-    const pinColor = isLost ? "#F59E0B" : "#059669";
-    const haloColor = isLost ? "rgba(245, 158, 11, 0.22)" : "rgba(5, 150, 105, 0.22)";
-    return L.divIcon({
-      className: "custom-map-pin",
-      html: `
-        <div style="
-          width: ${isFocused ? "30px" : "24px"};
-          height: ${isFocused ? "30px" : "24px"};
-          border-radius: 9999px;
-          background: ${haloColor};
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          transition: transform 150ms ease;
-        ">
-          <div style="
-            width: ${isFocused ? "18px" : "15px"};
-            height: ${isFocused ? "18px" : "15px"};
-            border-radius: 9999px;
-            background: ${pinColor};
-            border: 2.5px solid #FFFFFF;
-            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.26);
-          "></div>
-        </div>
-      `,
-      iconSize: isFocused ? [30, 30] : [24, 24],
-      iconAnchor: isFocused ? [15, 15] : [12, 12],
-      popupAnchor: [0, -14],
-    });
-  };
-
   useEffect(() => {
-    if (!mapReady || !mapInstanceRef.current || !markersLayerRef.current || !leafletModuleRef.current)
-      return;
+    if (!mapReady || !mapInstanceRef.current || !markersLayerRef.current || !leafletModuleRef.current) return;
 
     const L = leafletModuleRef.current;
     const map = mapInstanceRef.current;
@@ -304,48 +207,99 @@ export default function MapCanvas({
 
     try {
       markersLayer.clearLayers();
-    } catch {}
+    } catch {
+      // ignore
+    }
 
-    const markersObj: {
-      [key: string]: { marker: LeafletMarker; latLng: [number, number]; isLost: boolean };
-    } = {};
+    const markersObj: { [key: string]: { marker: LeafletMarker; latLng: [number, number] } } = {};
     const validPoints: [number, number][] = [];
     const locationCounts: { [key: string]: number } = {};
-    const itemsPerLocation: { [key: string]: number } = {};
 
+    const itemsPerLocation: { [key: string]: number } = {};
     items.forEach((item) => {
-      const locId = item.campusLocation || item.location?.campusZone || "other";
-      const campusLoc =
-        CAMPUS_LOCATIONS.find(
-          (l) => l.id === locId || l.name.toLowerCase().includes(locId.toLowerCase())
-        ) || CAMPUS_LOCATIONS[CAMPUS_LOCATIONS.length - 1];
-      itemsPerLocation[campusLoc.id] = (itemsPerLocation[campusLoc.id] || 0) + 1;
+      const resolved = resolveCampusLocation(
+        item.campusLocation || item.location?.campusZone,
+        item.specificLocation || item.location?.specificLocation
+      );
+      itemsPerLocation[resolved.id] = (itemsPerLocation[resolved.id] || 0) + 1;
     });
 
     items.forEach((item) => {
       const itemType = (item.type || item.reportType || "lost").toLowerCase();
       const isLost = itemType === "lost";
-      const locId = item.campusLocation || item.location?.campusZone || "other";
-      const campusLoc =
-        CAMPUS_LOCATIONS.find(
-          (l) => l.id === locId || l.name.toLowerCase().includes(locId.toLowerCase())
-        ) || CAMPUS_LOCATIONS[CAMPUS_LOCATIONS.length - 1];
+      const campusLoc = resolveCampusLocation(
+        item.campusLocation || item.location?.campusZone,
+        item.specificLocation || item.location?.specificLocation
+      );
 
       const baseLat = campusLoc.lat || SYLHET_METRO_CENTER[0];
       const baseLng = campusLoc.lng || SYLHET_METRO_CENTER[1];
 
-      const locTotal = itemsPerLocation[campusLoc.id] || 1;
       const count = locationCounts[campusLoc.id] || 0;
       locationCounts[campusLoc.id] = count + 1;
-
-      const angle = locTotal > 1 ? (2 * Math.PI * count) / locTotal - Math.PI / 2 : 0;
-      const radius = locTotal > 1 ? 0.00105 : 0;
+      const angle = count * 1.35;
+      const radius = count > 0 ? 0.00024 * Math.sqrt(count) : 0;
       const itemLat = baseLat + radius * Math.cos(angle);
       const itemLng = baseLng + radius * Math.sin(angle);
       validPoints.push([itemLat, itemLng]);
 
-      const itemId = String(item._id || item.id);
-      const customIcon = createMarkerIcon(L, isLost, false);
+      const markerBg = isLost ? "#B89B63" : "#245B45";
+      const typeLabel = isLost ? "LOST" : "FOUND";
+
+      const locTotal = itemsPerLocation[campusLoc.id] || 1;
+      const clusterBadgeHtml =
+        locTotal > 1 && count === 0
+          ? `<div style="
+              position: absolute;
+              top: -6px;
+              right: -6px;
+              background: #FFFFFF;
+              color: #245B45;
+              border: 1.5px solid #245B45;
+              font-size: 9px;
+              font-weight: 700;
+              width: 17px;
+              height: 17px;
+              border-radius: 50%;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              box-shadow: 0 2px 6px rgba(32,39,34,0.18);
+            ">${locTotal}</div>`
+          : "";
+
+      const customIcon = L.divIcon({
+        className: "custom-map-pin",
+        html: `
+          <div style="position: relative; cursor: pointer;">
+            <div style="
+              background: ${markerBg};
+              width: 32px;
+              height: 32px;
+              border-radius: 50% 50% 50% 0;
+              transform: rotate(-45deg);
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              box-shadow: 0 4px 12px rgba(32, 39, 34, 0.25);
+              border: 2.5px solid #FFFFFF;
+            ">
+              <span style="
+                display: block;
+                width: 9px;
+                height: 9px;
+                border-radius: 50%;
+                background: #FFFFFF;
+                transform: rotate(45deg);
+              "></span>
+            </div>
+            ${clusterBadgeHtml}
+          </div>
+        `,
+        iconSize: [32, 36],
+        iconAnchor: [16, 36],
+        popupAnchor: [0, -36],
+      });
 
       const rawUrl =
         (item.imageUrls && item.imageUrls[0]) ||
@@ -353,83 +307,58 @@ export default function MapCanvas({
         null;
       const imageUrl = resolveImageUrl(rawUrl);
 
-      const safeTitle = escapeHtml(cleanTitle(item.title));
-      const safeId = escapeHtml(itemId);
-      const safeLoc = escapeHtml(campusLoc.name.split(" (")[0]);
-      const safeSpecific = item.specificLocation ? escapeHtml(item.specificLocation) : "";
-      const safeCategory = escapeHtml(item.category?.replace("_", " ") || "Belonging");
-      const statusLabel = isLost ? "Lost" : "Found";
-
       const imageHtml = imageUrl
-        ? `<div style="width: 100%; height: 98px; overflow: hidden; border-radius: 8px; margin-bottom: 10px; background: #F1F5F9;">
-             <img src="${escapeHtml(imageUrl)}" alt="${safeTitle}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'" />
+        ? `<div style="width: 100%; height: 110px; overflow: hidden; border-radius: 10px; margin-bottom: 8px; background: #F2F1ED; border: 1px solid #E8E6DF;">
+             <img src="${imageUrl}" alt="${item.title}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'" />
            </div>`
         : "";
 
       const actionBtnHtml = isLost
-        ? `<button class="btn-map-matches" data-item-id="${safeId}" style="
-             width: 100%;
-             padding: 7px 12px;
-             margin-top: 10px;
-             border-radius: 8px;
-             background: #0F172A;
-             color: #FFFFFF;
-             border: none;
-             font-weight: 600;
-             font-size: 11px;
-             cursor: pointer;
-           ">
-             View AI Matches
-           </button>`
-        : `<button class="btn-map-claim" data-item-id="${safeId}" style="
-             width: 100%;
-             padding: 7px 12px;
-             margin-top: 10px;
-             border-radius: 8px;
-             background: #059669;
-             color: #FFFFFF;
-             font-weight: 600;
-             font-size: 11px;
-             border: none;
-             cursor: pointer;
-           ">
-             Claim Item
-           </button>`;
+        ? `<button class="btn-map-matches" data-item-id="${item._id || item.id}" style="
+             display: flex; align-items: center; justify-content: center;
+             width: 100%; padding: 8px 12px; margin-top: 8px; border-radius: 8px;
+             background: #245B45; color: #FFFFFF; border: none;
+             font-weight: 600; font-size: 12px; cursor: pointer;
+           ">View Matches</button>`
+        : `<button class="btn-map-claim" data-item-id="${item._id || item.id}" style="
+             display: flex; align-items: center; justify-content: center;
+             width: 100%; padding: 8px 12px; margin-top: 8px; border-radius: 8px;
+             background: #245B45; color: #FFFFFF; border: none;
+             font-weight: 600; font-size: 12px; cursor: pointer;
+           ">Claim Item</button>`;
 
       const popupContent = `
-        <div style="font-family: inherit; width: 224px; padding: 4px; color: #0F172A;">
+        <div style="font-family: inherit; min-width: 195px; max-width: 235px; background: #FFFFFF; color: #202722; padding: 4px; border-radius: 12px;">
           ${imageHtml}
-          <div style="display: flex; align-items: center; gap: 6px; font-size: 11px; margin-bottom: 4px;">
-            <span style="font-weight: 600; color: ${isLost ? "#D97706" : "#059669"};">
-              ${statusLabel}
-            </span>
-            <span style="color: #CBD5E1;">&middot;</span>
-            <span style="color: #64748B; text-transform: capitalize;">
-              ${safeCategory}
-            </span>
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+            <span style="
+              background: ${isLost ? "#FFEFD6" : "#E4F5E4"};
+              color: ${isLost ? "#261900" : "#002115"};
+              font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 9999px;
+            ">${typeLabel}</span>
+            <span style="font-size: 10px; color: #58605B; font-weight: 500;">${formatItemCategory(item.category)}</span>
           </div>
-          <h4 style="font-size: 13px; font-weight: 600; color: #0F172A; margin: 0 0 6px 0; line-height: 1.35;">
-            ${safeTitle}
+          <h4 style="font-size: 14px; font-weight: 600; color: #202722; margin: 4px 0; line-height: 1.35;">
+            ${cleanTitle(item.title)}
           </h4>
-          <div style="font-size: 11px; color: #475569; border-top: 1px solid #E2E8F0; padding-top: 6px;">
-            <div style="font-weight: 500; color: #0F172A;">${safeLoc}</div>
-            ${safeSpecific ? `<div style="font-size: 10px; color: #64748B; margin-top: 1px;">${safeSpecific}</div>` : ""}
+          <div style="font-size: 11px; color: #58605B; border-top: 1px solid #E8E6DF; padding-top: 6px; margin-top: 6px; line-height: 1.4;">
+            <b style="color: #202722;">${campusLoc.name.split(" (")[0]}</b>
+            ${(item.location?.specificLocation || item.specificLocation) ? `<br/><span style="color: #747B75;">${item.location?.specificLocation || item.specificLocation}</span>` : ""}
           </div>
           ${actionBtnHtml}
         </div>
       `;
 
-      const marker = L.marker([itemLat, itemLng], {
-        icon: customIcon,
-        zIndexOffset: 200,
-      });
+      const marker = L.marker([itemLat, itemLng], { icon: customIcon });
       marker.bindPopup(popupContent, {
-        maxWidth: 244,
-        className: "custom-white-popup",
+        maxWidth: 245,
+        className: "custom-light-popup",
       });
 
       marker.addTo(markersLayer);
-      markersObj[itemId] = { marker, latLng: [itemLat, itemLng], isLost };
+
+      const itemId = item._id || item.id;
+      markersObj[itemId] = { marker, latLng: [itemLat, itemLng] };
     });
 
     markersMapRef.current = markersObj;
@@ -437,43 +366,17 @@ export default function MapCanvas({
     if (validPoints.length > 0) {
       try {
         const bounds = L.latLngBounds(validPoints);
-        map.fitBounds(bounds, { padding: [48, 48], maxZoom: 14 });
-      } catch {}
+        map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+      } catch {
+        // ignore
+      }
     }
   }, [items, mapReady]);
-
-  useEffect(() => {
-    Object.entries(zoneCirclesRef.current).forEach(([zoneId, circle]) => {
-      const isSelected = selectedZone === zoneId;
-      circle.setStyle({
-        opacity: isSelected ? 0.85 : 0.28,
-        fillOpacity: isSelected ? 0.12 : 0.03,
-        weight: isSelected ? 2 : 1,
-      });
-    });
-
-    if (!mapInstanceRef.current || !selectedZone || selectedZone === "all") return;
-    const loc = CAMPUS_LOCATIONS.find((l) => l.id === selectedZone);
-    if (loc && loc.lat && loc.lng) {
-      try {
-        mapInstanceRef.current.flyTo([loc.lat, loc.lng], 15, { duration: 0.8 });
-      } catch {}
-    }
-  }, [selectedZone]);
 
   useEffect(() => {
     if (flyToTimerRef.current) {
       clearTimeout(flyToTimerRef.current);
       flyToTimerRef.current = null;
-    }
-
-    const L = leafletModuleRef.current;
-    if (L) {
-      Object.entries(markersMapRef.current).forEach(([id, entry]) => {
-        const isFocused = id === focusedItemId;
-        entry.marker.setIcon(createMarkerIcon(L, entry.isLost, isFocused));
-        entry.marker.setZIndexOffset(isFocused ? 400 : 200);
-      });
     }
 
     if (!focusedItemId || !mapInstanceRef.current) return;
@@ -486,10 +389,14 @@ export default function MapCanvas({
           if (mapInstanceRef.current && itemData.marker) {
             try {
               itemData.marker.openPopup();
-            } catch {}
+            } catch {
+              // ignore
+            }
           }
         }, 850);
-      } catch {}
+      } catch {
+        // ignore
+      }
     }
 
     return () => {
@@ -500,47 +407,104 @@ export default function MapCanvas({
     };
   }, [focusedItemId]);
 
+  useEffect(() => {
+    if (!mapInstanceRef.current || !selectedZone || selectedZone === "all") return;
+    const loc = CAMPUS_LOCATIONS.find((l) => l.id === selectedZone);
+    if (loc && loc.lat && loc.lng) {
+      try {
+        mapInstanceRef.current.flyTo([loc.lat, loc.lng], 15, { duration: 0.8 });
+      } catch {
+        // ignore
+      }
+    }
+  }, [selectedZone]);
+
   const handleResetView = () => {
+    setLocationNotice(null);
     if (mapInstanceRef.current) {
       try {
         mapInstanceRef.current.flyTo(SYLHET_METRO_CENTER, 13, { duration: 0.8 });
-      } catch {}
+      } catch {
+        // ignore
+      }
       if (onSelectZone) onSelectZone("all");
     }
   };
 
-  const lostCount = items.filter((i) => (i.type || i.reportType) === "lost").length;
-  const foundCount = items.filter((i) => (i.type || i.reportType) === "found").length;
+  const handleLocateMe = () => {
+    if (!navigator.geolocation) {
+      setLocationNotice("Location is not supported by your browser.");
+      return;
+    }
+    setLocating(true);
+    setLocationNotice(null);
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        const { latitude, longitude } = pos.coords;
+        const map = mapInstanceRef.current;
+        const L = leafletModuleRef.current;
+        if (!map || !L) return;
+
+        try {
+          if (userMarkerRef.current) {
+            userMarkerRef.current.remove();
+          }
+          userMarkerRef.current = L.circleMarker([latitude, longitude], {
+            radius: 8,
+            color: "#FFFFFF",
+            weight: 2.5,
+            fillColor: "#245B45",
+            fillOpacity: 0.95,
+          })
+            .bindTooltip("Your Location", { direction: "top" })
+            .addTo(map);
+          map.flyTo([latitude, longitude], 15, { duration: 0.8 });
+        } catch {
+          // ignore
+        }
+      },
+      () => {
+        setLocating(false);
+        setLocationNotice("Could not access your location. Allow location permission in browser.");
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
 
   return (
-    <div className="w-full h-full min-h-[420px] relative bg-[#F6F7F4]">
-      <div ref={mapContainerRef} className="absolute inset-0 z-0" />
+    <div className="w-full h-full relative">
+      <div ref={mapContainerRef} className="w-full h-full z-0" />
 
-      <div className="absolute top-4 left-4 z-20 flex items-center gap-2">
-        <button
-          type="button"
-          onClick={handleResetView}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/95 hover:bg-slate-50 text-slate-800 border border-slate-200/90 shadow-md backdrop-blur-md transition-colors cursor-pointer"
-        >
-          <RotateCcw className="w-3.5 h-3.5 text-emerald-600" />
-          <span>Reset View</span>
-        </button>
-      </div>
+      {/* Bottom-left Map Controls */}
+      <div className="absolute top-4 left-4 md:top-auto md:bottom-8 md:left-4 z-20 flex flex-col gap-2 items-start">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleResetView}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[#E8E6DF] font-label text-[12px] font-medium text-[#245B45] shadow-sm hover:bg-[#F2F1ED] transition cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Sylhet Center</span>
+          </button>
 
-      <div className="hidden sm:flex absolute bottom-4 left-4 z-20 items-center gap-3.5 px-3.5 py-2 rounded-xl bg-white/95 border border-slate-200/90 shadow-md backdrop-blur-md text-xs tabular-nums">
-        <span className="font-semibold text-slate-900 flex items-center gap-1.5">
-          <Layers className="w-3.5 h-3.5 text-emerald-600" />
-          <span>Legend</span>
-        </span>
-        <span className="h-3 w-px bg-slate-200" aria-hidden="true" />
-        <span className="flex items-center gap-1.5 text-slate-700">
-          <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />
-          <span>Lost ({lostCount})</span>
-        </span>
-        <span className="flex items-center gap-1.5 text-slate-700">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block" />
-          <span>Found ({foundCount})</span>
-        </span>
+          <button
+            type="button"
+            onClick={handleLocateMe}
+            disabled={locating}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[#E8E6DF] font-label text-[12px] font-medium text-[#202722] shadow-sm hover:bg-[#F2F1ED] transition cursor-pointer disabled:opacity-60"
+          >
+            <Crosshair className={`w-3.5 h-3.5 text-[#245B45] ${locating ? "animate-spin" : ""}`} />
+            <span>{locating ? "Locating..." : "Near Me"}</span>
+          </button>
+        </div>
+
+        {locationNotice && (
+          <div className="px-3 py-1.5 rounded-lg text-[11px] bg-white text-[#996B1D] border border-[#E8E6DF] shadow-md max-w-xs">
+            {locationNotice}
+          </div>
+        )}
       </div>
     </div>
   );

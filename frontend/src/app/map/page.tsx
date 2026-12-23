@@ -9,10 +9,15 @@ import ClaimModal from "../../components/ClaimModal";
 import AuthModal from "../../components/AuthModal";
 import WeightsModal from "../../components/WeightsModal";
 import { SAMPLE_CAMPUS_ITEMS } from "../../data/sampleItems";
-import { StoredItemReport, CAMPUS_LOCATIONS, MatchCandidate, ItemCategory } from "../../types/item";
-import { fetchItems, resolveImageUrl } from "../../services/api";
-import SafeItemImage from "../../components/SafeItemImage";
 import {
+  StoredItemReport,
+  CAMPUS_LOCATIONS,
+  resolveCampusLocation,
+  formatSylhetLocation,
+} from "../../types/item";
+import { fetchItems, resolveImageUrl } from "../../services/api";
+import {
+  MapPin,
   Search,
   Compass,
   ArrowRight,
@@ -21,14 +26,16 @@ import {
   ChevronUp,
   ChevronDown,
   X,
+  Clock,
+  List,
 } from "lucide-react";
 
 const DynamicLeafletMap = dynamic(() => import("./MapCanvas"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full bg-white flex flex-col items-center justify-center text-slate-600 gap-3">
-      <div className="w-7 h-7 border-2 border-slate-200 border-t-emerald-600 rounded-full animate-spin" />
-      <span className="text-xs font-medium">Loading map...</span>
+    <div className="w-full h-full bg-[#F2F1ED] flex flex-col items-center justify-center text-[#58605B] gap-3">
+      <div className="w-8 h-8 border-2 border-[#245B45]/20 border-t-[#245B45] rounded-full animate-spin" />
+      <span className="text-[13px] font-medium text-[#58605B]">Loading Sylhet map...</span>
     </div>
   ),
 });
@@ -36,6 +43,7 @@ const DynamicLeafletMap = dynamic(() => import("./MapCanvas"), {
 export default function MapPage() {
   const [items, setItems] = useState<StoredItemReport[]>(SAMPLE_CAMPUS_ITEMS);
 
+  // Filters
   const [searchQuery, setSearchQuery] = useState("");
   const [filterType, setFilterType] = useState<"all" | "lost" | "found">("all");
   const [selectedZone, setSelectedZone] = useState<string>("all");
@@ -44,6 +52,7 @@ export default function MapPage() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
 
+  // Modals
   const [selectedLostItem, setSelectedLostItem] = useState<StoredItemReport | null>(null);
   const [claimItem, setClaimItem] = useState<StoredItemReport | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -68,60 +77,30 @@ export default function MapPage() {
       if (data && data.length > 0) {
         setItems(data);
       }
-    } catch {}
+    } catch (err: unknown) {
+      console.warn("Using sample items for map:", err);
+    }
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetchItems(undefined, { signal: controller.signal })
+    let isMounted = true;
+    fetchItems()
       .then((data) => {
-        if (!controller.signal.aborted && data && data.length > 0) {
+        if (isMounted && data && data.length > 0) {
           setItems(data);
         }
       })
-      .catch(() => {});
+      .catch((err: unknown) => {
+        console.warn("Using sample items for map:", err);
+      });
 
     return () => {
-      controller.abort();
+      isMounted = false;
     };
   }, []);
 
   const formatLocationName = (locationIdOrName?: string) => {
-    if (!locationIdOrName) return "Sylhet Metropolitan";
-    const raw = locationIdOrName.trim();
-
-    const knownMap: Record<string, string> = {
-      syl_zinda: "Zindabazar Point",
-      syl_amber: "Amberkhana Stand",
-      syl_bandar: "Bandarbazar / Court Point",
-      syl_mu: "Bateshwar Area",
-      syl_sust: "Kumargaon Hub",
-      syl_rail_bus: "Kadamtali Transit Hub",
-      syl_shibganj: "Shibganj / Tilagarh",
-      syl_osmani_med: "Osmani Hospital Area",
-      syl_dargah: "Shah Jalal Dargah",
-      syl_upashahar: "Shahjalal Upashahar",
-      syl_airport: "Osmani Airport (ZIA)",
-      other: "Sylhet City Center",
-    };
-
-    if (knownMap[raw.toLowerCase()]) {
-      return knownMap[raw.toLowerCase()];
-    }
-
-    const found = CAMPUS_LOCATIONS.find(
-      (l) => l.id.toLowerCase() === raw.toLowerCase() || l.name.toLowerCase() === raw.toLowerCase()
-    );
-    if (found) {
-      return found.name.split(" (")[0];
-    }
-
-    if (raw.startsWith("syl_")) {
-      const clean = raw.replace("syl_", "");
-      return clean.charAt(0).toUpperCase() + clean.slice(1) + " Hub";
-    }
-
-    return raw;
+    return formatSylhetLocation(locationIdOrName);
   };
 
   const cleanItemTitle = (title?: string) => {
@@ -150,13 +129,12 @@ export default function MapPage() {
     if (filterType !== "all" && itemType !== filterType) return false;
 
     const locZone = item.location?.campusZone || item.campusLocation || "";
-    const locId = item.campusLocation || "";
+    const resolvedLoc = resolveCampusLocation(
+      locZone,
+      item.location?.specificLocation || item.specificLocation
+    );
 
-    if (
-      selectedZone !== "all" &&
-      locId !== selectedZone &&
-      !locZone.toLowerCase().includes(selectedZone.toLowerCase())
-    ) {
+    if (selectedZone !== "all" && resolvedLoc.id !== selectedZone) {
       return false;
     }
 
@@ -174,7 +152,7 @@ export default function MapPage() {
   });
 
   return (
-    <div className="h-screen flex flex-col bg-[#101311] text-[#F3F4EF] overflow-hidden">
+    <div className="h-screen flex flex-col bg-[#F7F6F2] text-[#202722] selection:bg-[#E4F5E4] selection:text-[#002115] overflow-hidden">
       <Navbar
         onOpenWeights={() => setIsWeightsOpen(true)}
         onOpenAuth={(tab) => {
@@ -183,52 +161,56 @@ export default function MapPage() {
         }}
       />
 
-      <div className="flex-1 flex min-h-0 overflow-hidden relative">
+      <div className="flex-1 flex overflow-hidden relative">
         {/* Desktop Sidebar */}
         <aside
-          className={`hidden md:flex flex-col z-10 shrink-0 bg-[#161B18] border-r border-[#252E27] transition-all duration-200 relative ${
-            isSidebarCollapsed ? "w-0 -translate-x-full overflow-hidden" : "w-[340px]"
+          className={`hidden md:flex flex-col z-10 shrink-0 bg-white border-r border-[#E8E6DF] transition-all duration-200 relative ${
+            isSidebarCollapsed ? "w-0 -translate-x-full overflow-hidden" : "w-[350px] lg:w-[370px]"
           }`}
         >
-          <div className="p-4 border-b border-[#252E27] space-y-3 bg-[#161B18]">
+          {/* Header & Controls */}
+          <div className="p-4 border-b border-[#E8E6DF] space-y-3 bg-white">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-sm font-semibold text-[#F3F4EF]">
-                Sylhet Locations
-              </h2>
-              <span className="text-xs text-[#9AA49C] tabular-nums">
-                {filteredItems.length} mapped
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-[#245B45]" />
+                <h1 className="font-title text-[13px] font-semibold uppercase tracking-wider text-[#202722]">
+                  Sylhet Locations
+                </h1>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#F2F1ED] border border-[#E8E6DF] font-label text-[12px] tabular-nums text-[#58605B]">
+                {filteredItems.length} Items
               </span>
             </div>
 
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#6D7870] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-[#58605B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search items or zones..."
-                className="w-full pl-8 pr-7 py-2 rounded-lg bg-[#101311] border border-[#252E27] text-xs text-[#F3F4EF] placeholder-[#6D7870] linear-input-focus"
+                placeholder="Search items by name, zone..."
+                className="w-full pl-8 pr-7 py-2 rounded-lg bg-[#F7F6F2] border border-[#E8E6DF] text-[13px] text-[#202722] placeholder:text-[#747B75] focus:outline-none focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 transition"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6D7870] hover:text-[#F3F4EF] cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#747B75] hover:text-[#202722] cursor-pointer"
                 >
-                  <X className="w-3 h-3" />
+                  <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="flex-1 grid grid-cols-3 gap-1 p-0.5 bg-[#101311] rounded-lg border border-[#252E27] text-xs tabular-nums">
+            <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex p-1 rounded-lg bg-[#F2F1ED] border border-[#E8E6DF] text-[12px]">
                 <button
                   type="button"
                   onClick={() => setFilterType("all")}
-                  className={`py-1.5 rounded-md font-medium transition-colors cursor-pointer text-center ${
+                  className={`px-2.5 py-1 rounded-md font-medium cursor-pointer tabular-nums transition ${
                     filterType === "all"
-                      ? "bg-[#1C231E] text-[#F3F4EF]"
-                      : "text-[#9AA49C] hover:text-[#F3F4EF]"
+                      ? "bg-white text-[#202722] shadow-xs"
+                      : "text-[#58605B] hover:text-[#202722]"
                   }`}
                 >
                   All ({items.length})
@@ -236,10 +218,10 @@ export default function MapPage() {
                 <button
                   type="button"
                   onClick={() => setFilterType("lost")}
-                  className={`py-1.5 rounded-md font-medium transition-colors cursor-pointer text-center ${
+                  className={`px-2.5 py-1 rounded-md font-medium cursor-pointer transition ${
                     filterType === "lost"
-                      ? "bg-amber-500/15 text-amber-300"
-                      : "text-[#9AA49C] hover:text-amber-300"
+                      ? "bg-white text-[#996B1D] shadow-xs"
+                      : "text-[#58605B] hover:text-[#202722]"
                   }`}
                 >
                   Lost
@@ -247,10 +229,10 @@ export default function MapPage() {
                 <button
                   type="button"
                   onClick={() => setFilterType("found")}
-                  className={`py-1.5 rounded-md font-medium transition-colors cursor-pointer text-center ${
+                  className={`px-2.5 py-1 rounded-md font-medium cursor-pointer transition ${
                     filterType === "found"
-                      ? "bg-[#45B58A] text-[#0D120F] font-semibold"
-                      : "text-[#9AA49C] hover:text-[#45B58A]"
+                      ? "bg-white text-[#245B45] shadow-xs"
+                      : "text-[#58605B] hover:text-[#202722]"
                   }`}
                 >
                   Found
@@ -260,7 +242,8 @@ export default function MapPage() {
               <select
                 value={selectedZone}
                 onChange={(e) => setSelectedZone(e.target.value)}
-                className="px-2.5 py-2 rounded-lg bg-[#101311] border border-[#252E27] text-xs text-[#F3F4EF] linear-input-focus cursor-pointer max-w-[120px] truncate"
+                aria-label="Zone filter"
+                className="px-2.5 py-1.5 rounded-lg bg-[#F7F6F2] border border-[#E8E6DF] text-[12px] text-[#202722] focus:outline-none focus:border-[#245B45] cursor-pointer max-w-[125px] truncate"
               >
                 <option value="all">All Zones</option>
                 {CAMPUS_LOCATIONS.map((loc) => (
@@ -272,11 +255,12 @@ export default function MapPage() {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-3 space-y-2 no-scrollbar">
+          {/* Scrollable Item Cards List */}
+          <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
             {filteredItems.length === 0 ? (
-              <div className="p-8 text-center text-[#9AA49C] text-xs space-y-2">
-                <Compass className="w-7 h-7 text-[#6D7870] mx-auto" />
-                <p>No mapped items match your filter.</p>
+              <div className="p-8 text-center text-[#58605B] text-[13px] space-y-2">
+                <Compass className="w-8 h-8 text-[#245B45] mx-auto opacity-70" />
+                <p>No mapped items match your current filter.</p>
                 <button
                   type="button"
                   onClick={() => {
@@ -284,7 +268,7 @@ export default function MapPage() {
                     setFilterType("all");
                     setSelectedZone("all");
                   }}
-                  className="text-[#45B58A] font-medium hover:underline cursor-pointer"
+                  className="text-[#245B45] font-medium hover:underline cursor-pointer"
                 >
                   Reset Map Filters
                 </button>
@@ -304,77 +288,76 @@ export default function MapPage() {
                 const dateLabel = formatReportDate(item.dateTime);
 
                 return (
-                  <div
+                  <button
                     key={item._id || item.id}
+                    type="button"
                     onClick={() => setFocusedItemId(item._id || item.id)}
-                    className={`p-2.5 rounded-xl transition-colors cursor-pointer flex gap-3 border ${
+                    className={`w-full text-left p-3 rounded-xl transition-colors duration-150 cursor-pointer flex items-center gap-3 ${
                       isFocused
-                        ? "bg-[#1C231E] border-[#45B58A]/60"
-                        : "bg-[#121613] hover:bg-[#19201B] border-[#252E27]"
+                        ? "border-2 border-[#245B45] bg-[#E4F5E4]/30"
+                        : "border border-[#E8E6DF] bg-white hover:border-[#245B45]/45"
                     }`}
                   >
-                    <div className="w-14 h-14 rounded-lg overflow-hidden bg-[#101311] shrink-0 border border-[#252E27] flex items-center justify-center">
-                      <SafeItemImage
-                        src={imageUrl}
-                        alt={item.title}
-                        className="w-full h-full object-cover"
-                        fallback={<Compass className="w-5 h-5 text-[#45B58A]" />}
-                      />
-                    </div>
-
-                    <div className="flex-1 min-w-0 flex flex-col justify-between">
-                      <div>
-                        <div className="flex items-center justify-between gap-2 text-[11px]">
-                          <span
-                            className={`font-semibold ${
-                              isLost ? "text-amber-400" : "text-[#45B58A]"
-                            }`}
-                          >
-                            {isLost ? "Lost" : "Found"}
-                          </span>
-                          <span className="text-[#6D7870] tabular-nums">
-                            {dateLabel}
-                          </span>
-                        </div>
-                        <h4 className="text-xs font-semibold text-[#F3F4EF] truncate mt-1">
-                          {cleanItemTitle(item.title)}
-                        </h4>
-                        <p className="text-[11px] text-[#9AA49C] truncate mt-0.5">
-                          {locZone}
-                        </p>
-                      </div>
-
-                      {isFocused && (
-                        <span className="text-[10px] font-medium text-[#45B58A] flex items-center gap-1 mt-1">
-                          <span>Focused on map</span>
-                          <ArrowRight className="w-2.5 h-2.5" />
-                        </span>
+                    <div className="w-14 h-14 rounded-lg overflow-hidden bg-[#F2F1ED] shrink-0 border border-[#E8E6DF] flex items-center justify-center">
+                      {imageUrl ? (
+                        <img
+                          src={imageUrl}
+                          alt={item.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Compass className="w-5 h-5 text-[#245B45]" />
                       )}
                     </div>
-                  </div>
+
+                    <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`px-2 py-0.5 rounded-full font-label text-[11px] font-medium ${
+                            isLost
+                              ? "bg-[#FFEFD6] text-[#261900]"
+                              : "bg-[#E4F5E4] text-[#002115]"
+                          }`}
+                        >
+                          {isLost ? "Lost" : "Found"}
+                        </span>
+                        <span className="font-body text-[11px] text-[#747B75] tabular-nums flex items-center gap-1">
+                          <Clock className="w-2.5 h-2.5" />
+                          {dateLabel}
+                        </span>
+                      </div>
+                      <p className="font-headline text-[15px] font-semibold text-[#202722] truncate mt-0.5">
+                        {cleanItemTitle(item.title)}
+                      </p>
+                      <p className="font-body text-[12px] text-[#58605B] truncate flex items-center gap-1">
+                        <MapPin className="w-3 h-3 text-[#245B45] shrink-0" />
+                        <span className="truncate">{locZone}</span>
+                      </p>
+                    </div>
+                  </button>
                 );
               })
             )}
           </div>
         </aside>
 
-        {/* Sidebar Collapse Button */}
+        {/* Sidebar Collapse / Expand Toggle */}
         <button
           type="button"
           onClick={() => setIsSidebarCollapsed((prev) => !prev)}
-          className="hidden md:flex absolute top-5 z-20 items-center justify-center w-6 h-9 rounded-r-lg bg-[#161B18] border-y border-r border-[#252E27] text-[#9AA49C] hover:text-[#F3F4EF] transition-all cursor-pointer"
-          style={{ left: isSidebarCollapsed ? "0px" : "340px" }}
-          title={isSidebarCollapsed ? "Expand Reports Sidebar" : "Collapse Sidebar"}
+          className="hidden md:flex absolute top-5 z-20 items-center justify-center w-6 h-9 rounded-r-lg bg-white border-y border-r border-[#E8E6DF] text-[#58605B] hover:text-[#202722] transition-all cursor-pointer shadow-sm"
+          style={{ left: isSidebarCollapsed ? "0px" : "350px" }}
+          title={isSidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
         >
           {isSidebarCollapsed ? (
-            <ChevronRight className="w-4 h-4 text-[#45B58A]" />
+            <ChevronRight className="w-4 h-4 text-[#245B45]" />
           ) : (
             <ChevronLeft className="w-4 h-4" />
           )}
         </button>
 
-        {/* Right: Map Canvas */}
-        <main className="flex-1 min-w-0 min-h-[420px] h-full relative overflow-hidden bg-white">
+        {/* Right Interactive Map Canvas */}
+        <main className="flex-1 h-full relative overflow-hidden bg-[#F2F1ED]">
           <DynamicLeafletMap
             items={filteredItems}
             focusedItemId={focusedItemId}
@@ -384,21 +367,22 @@ export default function MapPage() {
             onSelectZone={handleSelectZone}
           />
 
+          {/* Floating View as List Pill */}
           <div className="absolute top-4 right-4 z-20">
             <Link
               href="/explore"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/95 hover:bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 shadow-sm backdrop-blur-sm transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[#E8E6DF] font-label text-[12px] font-medium text-[#202722] shadow-sm hover:bg-[#F2F1ED] transition"
             >
-              <span>List View</span>
-              <ArrowRight className="w-3.5 h-3.5 text-emerald-600" />
+              <List className="w-3.5 h-3.5 text-[#245B45]" />
+              <span>View as List</span>
             </Link>
           </div>
         </main>
 
         {/* Mobile Bottom Sheet */}
         <div
-          className={`md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#161B18] border-t border-[#252E27] rounded-t-2xl transition-all duration-200 flex flex-col ${
-            isMobileSheetOpen ? "h-[62vh]" : "h-15"
+          className={`md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E8E6DF] rounded-t-2xl shadow-xl transition-all duration-200 flex flex-col ${
+            isMobileSheetOpen ? "h-[62vh]" : "h-16"
           }`}
         >
           <button
@@ -406,10 +390,13 @@ export default function MapPage() {
             onClick={() => setIsMobileSheetOpen((prev) => !prev)}
             className="w-full py-2.5 px-4 flex flex-col items-center justify-center shrink-0 cursor-pointer"
           >
-            <div className="w-10 h-1 bg-[#323E35] rounded-full mb-1.5" />
-            <div className="w-full flex items-center justify-between text-xs font-semibold text-[#F3F4EF]">
-              <span className="tabular-nums">{filteredItems.length} Items in Sylhet</span>
-              <span className="text-[#45B58A] flex items-center gap-1 text-[11px] font-medium">
+            <div className="w-10 h-1 bg-[#E8E6DF] rounded-full mb-1.5" />
+            <div className="w-full flex items-center justify-between text-[12px] font-semibold text-[#202722]">
+              <span className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-[#245B45]" />
+                {filteredItems.length} Items in Sylhet
+              </span>
+              <span className="text-[#245B45] flex items-center gap-1 text-[11px]">
                 {isMobileSheetOpen ? (
                   <>
                     <span>Collapse</span>
@@ -426,7 +413,7 @@ export default function MapPage() {
           </button>
 
           {isMobileSheetOpen && (
-            <div className="flex-1 overflow-y-auto p-3 space-y-2 border-t border-[#252E27]">
+            <div className="flex-1 overflow-y-auto p-3 space-y-2 border-t border-[#E8E6DF]">
               {filteredItems.map((item) => {
                 const isLost = (item.type || item.reportType) === "lost";
                 const isFocused = (item._id || item.id) === focusedItemId;
@@ -446,38 +433,44 @@ export default function MapPage() {
                       setFocusedItemId(item._id || item.id);
                       setIsMobileSheetOpen(false);
                     }}
-                    className={`p-2.5 rounded-xl transition-colors cursor-pointer flex gap-3 border ${
+                    className={`p-2.5 rounded-xl transition cursor-pointer flex gap-3 ${
                       isFocused
-                        ? "bg-[#1C231E] border-[#45B58A]/60"
-                        : "bg-[#101311] border-[#252E27]"
+                        ? "border-2 border-[#245B45] bg-[#E4F5E4]/30"
+                        : "bg-white border border-[#E8E6DF]"
                     }`}
                   >
-                    <div className="w-12 h-12 rounded-lg overflow-hidden bg-[#161B18] shrink-0 border border-[#252E27] flex items-center justify-center">
-                      <SafeItemImage
-                        src={imageUrl}
-                        alt={item.title}
-                        className="w-full h-full object-cover"
-                        fallback={<Compass className="w-4 h-4 text-[#45B58A]" />}
-                      />
+                    <div className="w-12 h-12 rounded-lg overflow-hidden bg-[#F2F1ED] shrink-0 border border-[#E8E6DF] flex items-center justify-center">
+                      {imageUrl ? (
+                        <img
+                          src={imageUrl}
+                          alt={item.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Compass className="w-4 h-4 text-[#245B45]" />
+                      )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <div className="flex items-center justify-between gap-1">
                         <span
-                          className={`font-semibold ${
-                            isLost ? "text-amber-400" : "text-[#45B58A]"
+                          className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${
+                            isLost
+                              ? "bg-[#FFEFD6] text-[#261900]"
+                              : "bg-[#E4F5E4] text-[#002115]"
                           }`}
                         >
                           {isLost ? "Lost" : "Found"}
                         </span>
-                        <span className="text-[10px] text-[#6D7870] tabular-nums">
+                        <span className="text-[11px] text-[#747B75]">
                           {formatReportDate(item.dateTime)}
                         </span>
                       </div>
-                      <h4 className="text-xs font-semibold text-[#F3F4EF] truncate mt-0.5">
+                      <h4 className="font-headline text-[14px] font-semibold text-[#202722] truncate mt-0.5">
                         {cleanItemTitle(item.title)}
                       </h4>
-                      <p className="text-[11px] text-[#9AA49C] truncate mt-0.5">
-                        {locZone}
+                      <p className="text-[11px] text-[#58605B] truncate flex items-center gap-1">
+                        <MapPin className="w-3 h-3 text-[#245B45] shrink-0" />
+                        <span>{locZone}</span>
                       </p>
                     </div>
                   </div>
@@ -492,32 +485,28 @@ export default function MapPage() {
         lostItem={selectedLostItem}
         isOpen={Boolean(selectedLostItem)}
         onClose={() => setSelectedLostItem(null)}
-        onClaimCandidate={(cand: MatchCandidate) => {
-          const existing = items.find((i) => (i._id || i.id) === cand.itemId);
+        onClaimCandidate={(candidate) => {
+          const existing = items.find((it) => (it._id || it.id) === candidate.itemId);
+          const fallbackItem: StoredItemReport = {
+            id: candidate.itemId,
+            _id: candidate.itemId,
+            reportType: "found",
+            title: candidate.title,
+            category: candidate.category as StoredItemReport["category"],
+            brand: candidate.brand || "",
+            primaryColor: candidate.primaryColor || "",
+            secondaryColor: "",
+            campusLocation: candidate.campusZone,
+            specificLocation: candidate.specificLocation,
+            dateTime: candidate.dateTime,
+            description: candidate.explanation || "",
+            images: [],
+            imageUrls: candidate.imageUrls || [],
+            createdAt: candidate.dateTime,
+            status: "open",
+          };
           setSelectedLostItem(null);
-          if (existing) {
-            setClaimItem(existing);
-          } else {
-            setClaimItem({
-              id: cand.itemId,
-              _id: cand.itemId,
-              type: "found",
-              reportType: "found",
-              title: cand.title,
-              category: (cand.category || "other") as ItemCategory,
-              brand: cand.brand || "",
-              primaryColor: cand.primaryColor || "Black",
-              secondaryColor: "None",
-              campusLocation: cand.campusZone || "syl_zinda",
-              specificLocation: cand.specificLocation || "Sylhet Hub",
-              dateTime: cand.dateTime,
-              description: cand.explanation || cand.title,
-              images: [],
-              imageUrls: cand.imageUrls || [],
-              createdAt: cand.dateTime,
-              status: "active",
-            });
-          }
+          setClaimItem(existing || fallbackItem);
         }}
       />
 
@@ -537,10 +526,7 @@ export default function MapPage() {
         defaultTab={authModalTab}
       />
 
-      <WeightsModal
-        isOpen={isWeightsOpen}
-        onClose={() => setIsWeightsOpen(false)}
-      />
+      <WeightsModal isOpen={isWeightsOpen} onClose={() => setIsWeightsOpen(false)} />
     </div>
   );
 }

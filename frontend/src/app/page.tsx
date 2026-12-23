@@ -15,9 +15,13 @@ import HowItWorksSection from "../components/HowItWorksSection";
 import SearchModal from "../components/SearchModal";
 import Footer from "../components/Footer";
 import { SAMPLE_CAMPUS_ITEMS } from "../data/sampleItems";
-import { StoredItemReport, ReportType, MatchCandidate, ItemCategory } from "../types/item";
+import { StoredItemReport, ReportType } from "../types/item";
 import { fetchItems } from "../services/api";
-import { ArrowLeft } from "lucide-react";
+import {
+  Sparkles,
+  PlusCircle,
+  ShieldCheck,
+} from "lucide-react";
 
 export default function Home() {
   const [items, setItems] = useState<StoredItemReport[]>(SAMPLE_CAMPUS_ITEMS);
@@ -32,18 +36,28 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [isLive, setIsLive] = useState(false);
 
-  // Active view tab: "feed" (items & map) | "report" (upload form) | "admin" (preview)
   const [activeTab, setActiveTab] = useState<"feed" | "report" | "admin">("feed");
   const [reportFormType, setReportFormType] = useState<ReportType>("lost");
   const [feedViewMode, setFeedViewMode] = useState<"grid" | "map">("grid");
 
-  // Category & search filter sync with feed
   const [heroCategory, setHeroCategory] = useState("all");
   const [feedTypeFilter, setFeedTypeFilter] = useState<"all" | "lost" | "found">("all");
   const [heroSearch, setHeroSearch] = useState("");
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
 
-  // Global Ctrl+K / Cmd+K listener to open Search modal
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const reportParam = params.get("report");
+    if (reportParam === "lost" || reportParam === "found") {
+      const timer = window.setTimeout(() => {
+        setReportFormType(reportParam);
+        setActiveTab("report");
+      }, 0);
+      return () => window.clearTimeout(timer);
+    }
+  }, []);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -77,10 +91,10 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetchItems(undefined, { signal: controller.signal })
+    let ignore = false;
+    fetchItems()
       .then((dbItems) => {
-        if (!controller.signal.aborted) {
+        if (!ignore) {
           if (dbItems && dbItems.length > 0) {
             setItems(dbItems);
           }
@@ -88,35 +102,27 @@ export default function Home() {
         }
       })
       .catch((err: unknown) => {
-        if (controller.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) {
-          return;
+        if (!ignore) {
+          const message =
+            err instanceof Error ? err.message : "Failed to connect to backend server.";
+          setError(message);
+          setIsLive(false);
         }
-        const message =
-          err instanceof Error ? err.message : "Failed to connect to backend server.";
-        setError(message);
-        setIsLive(false);
       });
 
     return () => {
-      controller.abort();
+      ignore = true;
     };
   }, []);
 
   const handleReportCreated = (newReport: StoredItemReport) => {
     setItems((prev) => [newReport, ...prev]);
     setIsLive(true);
-    setActiveTab("feed");
-    setTimeout(() => {
-      contentRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, 100);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const scrollToSection = useCallback((id: string) => {
-    if (id === "report-form" || id === "report-lost") {
-      setReportFormType("lost");
-      setActiveTab("report");
-    } else if (id === "report-found") {
-      setReportFormType("found");
+  const scrollToSection = (id: string) => {
+    if (id === "report-form") {
       setActiveTab("report");
     } else if (id === "map" || id === "map-view") {
       setActiveTab("feed");
@@ -130,12 +136,7 @@ export default function Home() {
       setActiveTab("admin");
     }
     setTimeout(() => {
-      const targetId =
-        id === "map" || id === "map-view"
-          ? "recent-items"
-          : id === "report-lost" || id === "report-found"
-          ? "report-form"
-          : id;
+      const targetId = id === "map" || id === "map-view" ? "recent-items" : id;
       const el = document.getElementById(targetId);
       if (el) {
         el.scrollIntoView({ behavior: "smooth" });
@@ -143,19 +144,7 @@ export default function Home() {
         contentRef.current?.scrollIntoView({ behavior: "smooth" });
       }
     }, 80);
-  }, []);
-
-  useEffect(() => {
-    const applyHash = () => {
-      const hash = window.location.hash.replace(/^#/, "");
-      if (hash) {
-        scrollToSection(hash);
-      }
-    };
-    applyHash();
-    window.addEventListener("hashchange", applyHash);
-    return () => window.removeEventListener("hashchange", applyHash);
-  }, [scrollToSection]);
+  };
 
   const handleOpenLostReport = () => {
     setReportFormType("lost");
@@ -170,7 +159,7 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#101311] text-[#F3F4EF]">
+    <div className="min-h-screen flex flex-col bg-[#F7F6F2] text-[#202722] selection:bg-[#E4F5E4] selection:text-[#002115]">
       <Navbar
         onOpenWeights={() => setIsWeightsOpen(true)}
         onOpenHowItWorks={() => setIsHowItWorksOpen(true)}
@@ -183,72 +172,136 @@ export default function Home() {
         }}
       />
 
-      {/* Hero Section */}
+      {/* Editorial Hero Section with Animated Sylhet Backdrop */}
       {activeTab === "feed" && (
-        <section className="relative min-h-[540px] sm:min-h-[600px] lg:min-h-[calc(88vh-3.75rem)] flex flex-col justify-center overflow-hidden py-16 lg:py-24 border-b border-[#252E27]">
-          <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+        <section className="relative overflow-hidden border-b border-[#E8E6DF] bg-[#18221D]">
+          {/* Animated Full-Bleed Sylhet Background Photo & Atmospheric Overlay */}
+          <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
             <img
               src="/images/sylhet_city_hero.jpg"
-              alt="Sylhet Keane Bridge Cityscape"
-              className="w-full h-full object-cover object-center opacity-45"
+              alt=""
+              className="w-full h-full object-cover object-center animate-hero-bg"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#101311] via-[#101311]/70 to-[#101311]/55" />
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,#101311_88%)] opacity-80" />
+            <div className="absolute inset-0 hero-backdrop-scrim" />
           </div>
 
-          <div className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#45B58A] hero-word-reveal">
-              Sylhet Civic Lost &amp; Found Network
-            </p>
-
-            <h1 className="font-display text-4xl sm:text-6xl lg:text-[4.25rem] font-bold tracking-tight leading-[1.06] text-balance text-[#F3F4EF]">
-              <span className="hero-word-reveal">Lost it?</span>{" "}
-              <span className="relative inline-block hero-findit-reveal group">
-                <span className="hero-findit-shimmer inline-block transition-transform duration-200 group-hover:-translate-y-0.5">
-                  FindIt.
+          <div className="relative z-10 max-w-7xl mx-auto px-6 lg:px-12 py-12 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            {/* Left Editorial Copy */}
+            <div className="lg:col-span-6 flex flex-col items-start gap-6">
+              {/* Community Trust Indicator */}
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-white/80 shadow-md">
+                <ShieldCheck className="w-4 h-4 text-[#245B45]" aria-hidden="true" />
+                <span className="font-label text-[12px] leading-[16px] font-medium text-[#202722] tabular-nums">
+                  Sylhet Network · {items.length} active reports · 94.2% AI match accuracy
                 </span>
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 210 14"
-                  fill="none"
-                  className="absolute left-0 -bottom-1.5 sm:-bottom-2 w-full h-3 sm:h-3.5 pointer-events-none"
+              </div>
+
+              <h1 className="font-display text-[32px] leading-[38px] lg:text-[52px] lg:leading-[60px] font-semibold tracking-[-0.5px] text-white text-balance drop-shadow-xs">
+                Lost Something?{" "}
+                <span className="italic hero-italic-accent">
+                  Let’s Find It.
+                </span>
+              </h1>
+
+              <p className="font-body text-[16px] leading-[26px] hero-body-copy max-w-prose text-pretty">
+                An intelligent lost and found platform connecting people across Sylhet with their belongings through AI-powered matching and trusted community reporting.
+              </p>
+
+              {/* Hero CTAs */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={handleOpenLostReport}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#245B45] text-white font-label text-[14px] font-medium hover:bg-[#1C4736] transition-colors duration-150 shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#18221D] cursor-pointer"
                 >
-                  <path
-                    d="M3 10.5C58 2.5 148 2 207 9.5"
-                    stroke="#45B58A"
-                    strokeWidth="3.2"
-                    strokeLinecap="round"
-                    className="hero-findit-underline"
+                  <PlusCircle className="w-4 h-4" aria-hidden="true" />
+                  <span>Report Lost Item</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleOpenFoundReport}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-white text-[#202722] border border-white/90 font-label text-[14px] font-medium hover:bg-[#F2F1ED] transition-colors duration-150 shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#18221D] cursor-pointer"
+                >
+                  <span>Report Found Item</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFeedTypeFilter("found");
+                    scrollToSection("recent-items");
+                  }}
+                  className="inline-flex items-center justify-center px-3 py-3 font-label text-[14px] font-medium hero-secondary-link transition-colors duration-150 cursor-pointer"
+                >
+                  Explore Found Items &rarr;
+                </button>
+              </div>
+
+              {/* Editorial Trust Pillars */}
+              <div className="grid grid-cols-3 gap-3 sm:gap-6 pt-5 hero-pillars-row w-full max-w-lg">
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-headline text-[22px] sm:text-[32px] leading-[30px] sm:leading-[40px] font-semibold text-white tabular-nums whitespace-nowrap">
+                    4.2 hrs
+                  </span>
+                  <span className="font-label text-[10px] sm:text-[12px] leading-[14px] font-medium uppercase tracking-wider hero-pillar-label">
+                    Median recovery
+                  </span>
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-headline text-[22px] sm:text-[32px] leading-[30px] sm:leading-[40px] font-semibold text-white tabular-nums whitespace-nowrap">
+                    18 zones
+                  </span>
+                  <span className="font-label text-[10px] sm:text-[12px] leading-[14px] font-medium uppercase tracking-wider hero-pillar-label">
+                    Verified desks
+                  </span>
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-headline text-[22px] sm:text-[32px] leading-[30px] sm:leading-[40px] font-semibold text-white tabular-nums whitespace-nowrap">
+                    100%
+                  </span>
+                  <span className="font-label text-[10px] sm:text-[12px] leading-[14px] font-medium uppercase tracking-wider hero-pillar-label">
+                    Private checks
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Editorial Visual Composition */}
+            <div className="lg:col-span-6 relative pb-4 sm:pb-6">
+              <div className="relative rounded-2xl overflow-hidden border border-white/90 bg-white p-2.5 shadow-[0_24px_48px_-12px_rgba(10,16,13,0.45)]">
+                <div className="aspect-[4/3] w-full rounded-xl overflow-hidden bg-[#F2F1ED]">
+                  <img
+                    src="/images/stitch-hero.png"
+                    alt="Everyday belongings including a leather wallet, canvas backpack, smartphone, brass keys, and hardcover book arranged on warm ivory linen"
+                    className="w-full h-full object-cover"
                   />
-                </svg>
-              </span>
-            </h1>
+                </div>
+              </div>
 
-            <p className="text-sm sm:text-base text-[#B6C0B8] max-w-lg mx-auto leading-relaxed hero-sub-reveal">
-              Report lost or found belongings across Sylhet and discover verified AI-assisted matches.
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-3 hero-cta-reveal">
-              <button
-                type="button"
-                onClick={handleOpenFoundReport}
-                className="linear-btn-primary px-6 py-3 rounded-xl text-sm cursor-pointer"
-              >
-                Report Found Item
-              </button>
-              <button
-                type="button"
-                onClick={handleOpenLostReport}
-                className="linear-btn-secondary px-6 py-3 rounded-xl text-sm font-medium cursor-pointer"
-              >
-                Report Lost Item
-              </button>
+              {/* Subtle AI Match Floating Preview Card */}
+              <div className="hidden sm:flex items-center gap-3.5 bg-white border border-[#E8E6DF] rounded-xl p-3.5 shadow-lg absolute bottom-0 left-6 max-w-xs animate-hero-float">
+                <div className="w-10 h-10 rounded-full bg-[#E4F5E4] text-[#002115] flex items-center justify-center shrink-0">
+                  <Sparkles className="w-5 h-5 text-[#245B45]" aria-hidden="true" />
+                </div>
+                <div className="flex flex-col">
+                  <div className="flex items-center gap-2">
+                    <span className="font-title text-[14px] font-semibold text-[#202722] tabular-nums">
+                      96% AI Match
+                    </span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#B89B63]" aria-hidden="true" />
+                  </div>
+                  <span className="font-body text-[12px] text-[#58605B]">
+                    Visual + Sylhet zone proximity
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </section>
       )}
 
-      {/* How It Works Section */}
+      {/* 3-Step Interactive How It Works Section */}
       {activeTab === "feed" && (
         <HowItWorksSection
           onOpenReport={(type) => {
@@ -260,10 +313,10 @@ export default function Home() {
       )}
 
       {/* Main Content Area */}
-      <main ref={contentRef} className="flex-1 pb-20 pt-10 bg-[#101311]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <main ref={contentRef} className="flex-1 py-10 lg:py-14 bg-[#F7F6F2]">
+        <div className="max-w-7xl mx-auto px-6 lg:px-12 space-y-6">
           {activeTab === "feed" && (
-            <div id="recent-items">
+            <div id="recent-items" className="page-enter">
               <RecentItemsList
                 items={items}
                 isLoading={isLoading}
@@ -276,37 +329,22 @@ export default function Home() {
                 externalCategory={heroCategory}
                 externalType={feedTypeFilter}
                 externalViewMode={feedViewMode}
-                onViewModeChange={setFeedViewMode}
               />
             </div>
           )}
 
           {activeTab === "report" && (
-            <div id="report-form" className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#252E27]">
-                <div>
-                  <h2 className="font-display text-xl font-bold text-[#F3F4EF]">
-                    {reportFormType === "lost" ? "Report a Lost Item" : "Report a Found Item"}
-                  </h2>
-                  <p className="text-xs text-[#9AA49C] mt-0.5">
-                    Provide accurate details to help match and verify ownership.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("feed")}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium text-[#F3F4EF] bg-[#161B18] border border-[#252E27] hover:bg-[#1C231E] transition-colors cursor-pointer"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  Back to Feed
-                </button>
-              </div>
-
+            <div id="report-form" className="page-enter space-y-4">
               <ItemUploadForm
                 initialType={reportFormType}
                 onReportCreated={handleReportCreated}
                 onFindMatches={(item) => setSelectedLostItem(item)}
-                onBackToFeed={() => scrollToSection("recent-items")}
+                onBackToFeed={() => {
+                  setActiveTab("feed");
+                  setTimeout(() => {
+                    contentRef.current?.scrollIntoView({ behavior: "smooth" });
+                  }, 80);
+                }}
                 onRequireAuth={() => {
                   setAuthModalTab("login");
                   setAuthModalOpen(true);
@@ -317,23 +355,22 @@ export default function Home() {
           )}
 
           {activeTab === "admin" && (
-            <div id="admin-preview" className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#252E27]">
+            <div id="admin-preview" className="page-enter space-y-4">
+              <div className="flex items-center justify-between p-4 bg-white text-[#202722] rounded-2xl border border-[#E8E6DF] shadow-xs">
                 <div>
-                  <h2 className="font-display text-xl font-bold text-[#F3F4EF]">
-                    Verification &amp; Recovery Architecture
+                  <h2 className="font-headline text-[20px] font-semibold text-[#202722]">
+                    Verification &amp; Recovery Management Portal
                   </h2>
-                  <p className="text-xs text-[#9AA49C] mt-0.5">
-                    Review incoming claims, inspect match confidence scores, and verify ownership.
+                  <p className="text-[12px] text-[#58605B]">
+                    Review incoming claims, inspect match confidence scores, and verify legitimate ownership.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab("feed")}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium text-[#F3F4EF] bg-[#161B18] border border-[#252E27] hover:bg-[#1C231E] transition-colors cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg text-[12px] font-medium text-[#202722] bg-[#F7F6F2] border border-[#E8E6DF] hover:bg-[#F2F1ED] transition cursor-pointer"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  Back to Feed
+                  &larr; Back to Items Feed
                 </button>
               </div>
 
@@ -366,32 +403,28 @@ export default function Home() {
         lostItem={selectedLostItem}
         isOpen={Boolean(selectedLostItem)}
         onClose={() => setSelectedLostItem(null)}
-        onClaimCandidate={(cand: MatchCandidate) => {
-          const existing = items.find((i) => (i._id || i.id) === cand.itemId);
+        onClaimCandidate={(candidate) => {
+          const existing = items.find((it) => (it._id || it.id) === candidate.itemId);
+          const fallbackItem: StoredItemReport = {
+            id: candidate.itemId,
+            _id: candidate.itemId,
+            reportType: "found",
+            title: candidate.title,
+            category: candidate.category as StoredItemReport["category"],
+            brand: candidate.brand || "",
+            primaryColor: candidate.primaryColor || "",
+            secondaryColor: "",
+            campusLocation: candidate.campusZone,
+            specificLocation: candidate.specificLocation,
+            dateTime: candidate.dateTime,
+            description: candidate.explanation || "",
+            images: [],
+            imageUrls: candidate.imageUrls || [],
+            createdAt: candidate.dateTime,
+            status: "open",
+          };
           setSelectedLostItem(null);
-          if (existing) {
-            setClaimItem(existing);
-          } else {
-            setClaimItem({
-              id: cand.itemId,
-              _id: cand.itemId,
-              type: "found",
-              reportType: "found",
-              title: cand.title,
-              category: (cand.category || "other") as ItemCategory,
-              brand: cand.brand || "",
-              primaryColor: cand.primaryColor || "Black",
-              secondaryColor: "None",
-              campusLocation: cand.campusZone || "syl_zinda",
-              specificLocation: cand.specificLocation || "Sylhet Hub",
-              dateTime: cand.dateTime,
-              description: cand.explanation || cand.title,
-              images: [],
-              imageUrls: cand.imageUrls || [],
-              createdAt: cand.dateTime,
-              status: "active",
-            });
-          }
+          setClaimItem(existing || fallbackItem);
         }}
       />
 

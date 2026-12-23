@@ -3,5 +3,3 @@ npm-debug.log
 .env
 .git
 .gitignore
-uploads/*
-!uploads/.gitkeep

@@ -84,20 +84,94 @@ export interface StoredItemReport {
 }
 
 export const CAMPUS_LOCATIONS: CampusLocation[] = [
-  // Sylhet Metropolitan City Hubs & Neighborhoods
-  { id: "syl_zinda", name: "Zindabazar Commercial Center (Al-Hamra / Blue Water)", zone: "Sylhet City Center", lat: 24.8949, lng: 91.8687 },
-  { id: "syl_amber", name: "Amberkhana Point & Transit Hub", zone: "Sylhet North Hub", lat: 24.9037, lng: 91.8706 },
-  { id: "syl_bandar", name: "Bandarbazar & Court Point (Keane Bridge / Surma)", zone: "Old Sylhet & Riverfront", lat: 24.8898, lng: 91.8690 },
-  { id: "syl_rail_bus", name: "Kadamtali Bus Terminal & Sylhet Railway Station", zone: "South Sylhet Transit", lat: 24.8770, lng: 91.8715 },
-  { id: "syl_shibganj", name: "Shibganj & Tilagarh Area", zone: "East Sylhet", lat: 24.8990, lng: 91.9050 },
-  { id: "syl_sust", name: "Kumargaon & Akhalia Hub", zone: "Northwest Sylhet", lat: 24.9172, lng: 91.8319 },
-  { id: "syl_mu", name: "Bateshwar & Subidbazar Hub", zone: "East Sylhet Suburb", lat: 24.8988, lng: 91.9715 },
-  { id: "syl_upashahar", name: "Shahjalal Upashahar Main Road", zone: "Sylhet Residential Hub", lat: 24.8870, lng: 91.8850 },
-  { id: "syl_osmani_med", name: "MAG Osmani Medical Area & Hospital", zone: "Medical Core", lat: 24.8980, lng: 91.8540 },
-  { id: "syl_dargah", name: "Hazrat Shah Jalal Dargah Area", zone: "Historic Core", lat: 24.9015, lng: 91.8720 },
-  { id: "syl_airport", name: "Osmani International Airport (ZIA)", zone: "Sylhet North Perimeter", lat: 24.9632, lng: 91.8714 },
-  { id: "other", name: "Other Sylhet City Location", zone: "Greater Sylhet", lat: 24.8949, lng: 91.8687 },
+  // Sylhet City Hubs & Neighborhoods
+  { id: "syl_zinda", name: "Zindabazar (Al-Hamra / Blue Water)", zone: "Central Sylhet", lat: 24.8949, lng: 91.8687 },
+  { id: "syl_amber", name: "Amberkhana Point", zone: "North Central Sylhet", lat: 24.9037, lng: 91.8706 },
+  { id: "syl_bandar", name: "Bandarbazar & Keane Bridge", zone: "Surma Riverfront", lat: 24.8898, lng: 91.8690 },
+  { id: "syl_rail_bus", name: "Kadamtali Terminal & Railway Station", zone: "South Sylhet", lat: 24.8770, lng: 91.8715 },
+  { id: "syl_shibganj", name: "Shibganj & Tilagarh", zone: "East Sylhet", lat: 24.8990, lng: 91.9050 },
+  { id: "syl_subidbazar", name: "Subidbazar & Madina Market", zone: "West Sylhet", lat: 24.9022, lng: 91.8565 },
+  { id: "syl_sust", name: "Kumargaon & Akhalia", zone: "Northwest Sylhet", lat: 24.9172, lng: 91.8319 },
+  { id: "syl_mu", name: "Bateshwar Area (Tamabil Road)", zone: "East Sylhet", lat: 24.8988, lng: 91.9715 },
+  { id: "syl_upashahar", name: "Shahjalal Upashahar", zone: "East-Central Sylhet", lat: 24.8870, lng: 91.8850 },
+  { id: "syl_osmani_med", name: "MAG Osmani Medical & Rikabibazar", zone: "Medical Area", lat: 24.8980, lng: 91.8540 },
+  { id: "syl_dargah", name: "Shah Jalal Dargah Gate", zone: "Central Sylhet", lat: 24.9015, lng: 91.8720 },
+  { id: "syl_airport", name: "Osmani International Airport (ZYL)", zone: "Airport Road", lat: 24.9632, lng: 91.8714 },
+  { id: "other", name: "Other Area in Sylhet", zone: "Sylhet", lat: 24.8965, lng: 91.8750 },
 ];
+
+const LOCATION_KEYWORD_MAP: { keywords: string[]; id: string }[] = [
+  { keywords: ["zindabazar", "al-hamra", "blue water", "millennium", "city center"], id: "syl_zinda" },
+  { keywords: ["amberkhana", "airport road"], id: "syl_amber" },
+  { keywords: ["bandarbazar", "court point", "keane bridge", "surma river", "stu_union"], id: "syl_bandar" },
+  { keywords: ["kadamtali", "railway", "bus terminal", "bus_stop"], id: "syl_rail_bus" },
+  { keywords: ["shibganj", "tilagarh", "eidgah", "kumarpara", "dorm_east"], id: "syl_shibganj" },
+  { keywords: ["subidbazar", "madina market", "pathantula"], id: "syl_subidbazar" },
+  { keywords: ["sust", "shahjalal university", "kumargaon", "akhalia", "surma gate", "lib_main", "sci_eng"], id: "syl_sust" },
+  { keywords: ["metropolitan", "bateshwar", "tamabil"], id: "syl_mu" },
+  { keywords: ["upashahar", "dorm_west"], id: "syl_upashahar" },
+  { keywords: ["osmani medical", "hospital", "medical", "rikabibazar"], id: "syl_osmani_med" },
+  { keywords: ["dargah", "dining_hall"], id: "syl_dargah" },
+  { keywords: ["osmani international", "zyl", "zia", "airport"], id: "syl_airport" },
+];
+
+const LEGACY_LOCATION_LABELS: Record<string, string> = {
+  lib_main: "Kumargaon Central Area",
+  sci_eng: "Akhalia Area",
+  dining_hall: "Dargah Gate Area",
+  stu_union: "Bandarbazar Center",
+  sports_rec: "Rikabibazar Stadium Area",
+  dorm_east: "Shibganj Area",
+  dorm_west: "Shahjalal Upashahar",
+  auditorium: "Zindabazar Center",
+  admin_bldg: "Court Point / Bandarbazar",
+  bus_stop: "Kadamtali Bus Terminal",
+  parking: "Sylhet Parking / Transit Area",
+};
+
+export function formatSylhetLocation(rawLocation?: string): string {
+  if (!rawLocation) return "Sylhet";
+  const raw = rawLocation.trim();
+  const key = raw.toLowerCase();
+
+  if (LEGACY_LOCATION_LABELS[key]) {
+    return LEGACY_LOCATION_LABELS[key];
+  }
+
+  const exact = CAMPUS_LOCATIONS.find((l) => l.id.toLowerCase() === key);
+  if (exact) {
+    return exact.name.split(" (")[0];
+  }
+
+  return raw
+    .split(" (")[0]
+    .replace(/\s+Commercial Center$/i, "")
+    .trim();
+}
+
+export function resolveCampusLocation(rawLocation?: string, specificLocation?: string): CampusLocation {
+  const fallback = CAMPUS_LOCATIONS[CAMPUS_LOCATIONS.length - 1];
+  const combined = `${rawLocation || ""} ${specificLocation || ""}`.trim().toLowerCase();
+  if (!combined) return fallback;
+
+  const rawNorm = (rawLocation || "").trim().toLowerCase();
+  const byId = CAMPUS_LOCATIONS.find((l) => l.id.toLowerCase() === rawNorm);
+  if (byId) return byId;
+
+  const byName = CAMPUS_LOCATIONS.find(
+    (l) => l.id !== "other" && (l.name.toLowerCase().includes(rawNorm) || rawNorm.includes(l.name.split(" (")[0].toLowerCase()))
+  );
+  if (rawNorm && byName) return byName;
+
+  for (const entry of LOCATION_KEYWORD_MAP) {
+    if (entry.keywords.some((kw) => combined.includes(kw))) {
+      const matched = CAMPUS_LOCATIONS.find((l) => l.id === entry.id);
+      if (matched) return matched;
+    }
+  }
+
+  return fallback;
+}
 
 export const ITEM_CATEGORIES: { id: ItemCategory; label: string; icon: string }[] = [
   { id: "electronics", label: "Electronics (Phones, Laptops, Earbuds)", icon: "Laptop" },
@@ -109,6 +183,31 @@ export const ITEM_CATEGORIES: { id: ItemCategory; label: string; icon: string }[
   { id: "bottles_accessories", label: "Bottles, Watches, Glasses & Everyday Carry", icon: "Coffee" },
   { id: "other", label: "Other Miscellaneous Items", icon: "HelpCircle" },
 ];
+
+const CATEGORY_LABELS: Record<string, string> = {
+  electronics: "Electronics",
+  id_cards: "NID & Cards",
+  keys: "Keys & Keychains",
+  bags_wallets: "Wallets & Bags",
+  clothing: "Clothing",
+  books_notes: "Documents & Books",
+  bottles_accessories: "Accessories",
+  other: "Other Items",
+};
+
+export function formatItemCategory(category?: string): string {
+  if (!category) return "Item";
+  const key = category.trim().toLowerCase();
+  return CATEGORY_LABELS[key] || category.replace(/_/g, " ");
+}
+
+export function formatMatchExplanation(text?: string): string {
+  if (!text) return "";
+  return text.replace(
+    /\b(syl_[a-z0-9_]+|lib_main|sci_eng|dining_hall|stu_union|sports_rec|dorm_east|dorm_west|auditorium|admin_bldg|bus_stop|parking)\b/gi,
+    (match) => formatSylhetLocation(match)
+  );
+}
 
 export const COMMON_COLORS = [
   { name: "Black", hex: "#000000" },
@@ -198,7 +297,7 @@ export interface Claim {
   claimantId: UserProfile | string;
   itemId: StoredItemReport | string;
   secretVerificationAnswer: string;
-  proofDetails: string;
+  proofDetails?: string;
   status: ClaimStatus;
   reviewedBy?: UserProfile | string | null;
   reviewedAt?: string | null;
@@ -210,7 +309,7 @@ export interface Claim {
 export interface CreateClaimPayload {
   itemId: string;
   secretVerificationAnswer: string;
-  proofDetails: string;
+  proofDetails?: string;
 }
 
 // ==========================================

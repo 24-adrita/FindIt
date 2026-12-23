@@ -1,22 +1,21 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   X,
-  ShieldAlert,
   Lock,
-  FileText,
-  KeyRound,
   CheckCircle2,
   AlertCircle,
   Calendar,
   MapPin,
   Tag,
+  LogIn,
 } from "lucide-react";
-import { StoredItemReport } from "../types/item";
-import { submitClaim } from "../services/api";
+import { StoredItemReport, formatSylhetLocation } from "../types/item";
+import { submitClaim, resolveImageUrl } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import SafeItemImage from "./SafeItemImage";
+import AuthModal from "./AuthModal";
 
 interface ClaimModalProps {
   item: StoredItemReport | null;
@@ -37,18 +36,45 @@ export default function ClaimModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  const handleClose = () => {
+    setSecretAnswer("");
+    setProofDetails("");
+    setError(null);
+    setIsSuccess(false);
+    setAuthModalOpen(false);
+    onClose();
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
   if (!isOpen || !item) return null;
+
+  const rawUrl =
+    (item.imageUrls && item.imageUrls.length > 0 && item.imageUrls[0]) || null;
+  const imageUrl = resolveImageUrl(rawUrl);
+  const locationLabel = formatSylhetLocation(
+    item.location?.campusZone || item.campusLocation
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token) {
-      setError("You must be signed in to file an ownership claim.");
+      setAuthModalOpen(true);
       return;
     }
 
-    if (!secretAnswer.trim() || !proofDetails.trim()) {
-      setError("Please fill in both the secret verification answer and proof details.");
+    if (secretAnswer.trim().length < 3) {
+      setError("Please describe at least one identifying detail (3+ characters).");
       return;
     }
 
@@ -60,7 +86,7 @@ export default function ClaimModal({
         {
           itemId: item._id || item.id,
           secretVerificationAnswer: secretAnswer.trim(),
-          proofDetails: proofDetails.trim(),
+          proofDetails: proofDetails.trim() || undefined,
         },
         token
       );
@@ -71,109 +97,112 @@ export default function ClaimModal({
       }
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : "Failed to submit ownership claim.";
+        err instanceof Error ? err.message : "Failed to submit claim.";
       setError(message);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleClose = () => {
-    setSecretAnswer("");
-    setProofDetails("");
-    setError(null);
-    setIsSuccess(false);
-    onClose();
-  };
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-xl bg-[#161B18] rounded-2xl border border-[#252E27] overflow-hidden max-h-[90vh] flex flex-col text-[#F3F4EF]">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#252E27] bg-[#121614]">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#45B58A]/12 text-[#45B58A] border border-[#45B58A]/25 flex items-center justify-center shrink-0">
-              <ShieldAlert className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="font-display text-base font-semibold text-[#F3F4EF]">
-                Submit Ownership Claim
-              </h3>
-              <p className="text-xs text-[#9AA49C]">
-                Staff &amp; Pickup Desk Verification
-              </p>
-            </div>
+    <div
+      onClick={handleClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#202722]/40 backdrop-blur-xs modal-backdrop-in overflow-y-auto"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Verify Ownership"
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-lg bg-white rounded-2xl border border-[#E8E6DF] shadow-xl overflow-hidden max-h-[90vh] flex flex-col text-[#202722] modal-panel-in"
+      >
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E8E6DF]">
+          <div>
+            <h3 className="font-headline text-[22px] font-semibold text-[#202722]">
+              Verify Ownership
+            </h3>
+            <p className="text-[12px] text-[#58605B] mt-0.5">
+              Quick private ownership check before handover
+            </p>
           </div>
           <button
+            type="button"
             onClick={handleClose}
-            className="p-1.5 text-[#9AA49C] hover:text-[#F3F4EF] hover:bg-[#1C231E] rounded-lg transition-colors cursor-pointer"
             aria-label="Close modal"
+            className="w-8 h-8 rounded-full border border-[#E8E6DF] text-[#58605B] hover:text-[#202722] hover:bg-[#F2F1ED] flex items-center justify-center transition cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Scrollable Content */}
-        <div className="p-6 overflow-y-auto space-y-5">
-          {/* Item Preview */}
-          <div className="p-4 rounded-xl bg-[#101311] border border-[#252E27] flex flex-col sm:flex-row gap-4">
-            <div className="w-20 h-20 rounded-lg border border-[#252E27] shrink-0 bg-[#161B18] overflow-hidden">
-              <SafeItemImage
-                src={item.imageUrls?.[0] || item.images?.[0]?.previewUrl}
-                alt={item.title}
-                className="w-full h-full object-cover"
-                fallback={<Tag className="w-7 h-7 text-[#45B58A]" />}
-              />
-            </div>
-            <div className="space-y-1.5 min-w-0 flex-1">
-              <span className="text-[11px] font-medium text-[#45B58A] block">
-                Found Item
-              </span>
-              <h4 className="text-sm font-semibold text-[#F3F4EF] truncate">
-                {item.title}
-              </h4>
-              <p className="text-xs text-[#9AA49C] line-clamp-2">
-                {item.description}
-              </p>
-              <div className="flex flex-wrap items-center gap-3 text-xs text-[#6D7870] pt-0.5 tabular-nums">
-                <span className="flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-[#45B58A]" />
-                  {item.location?.campusZone || item.campusLocation}
+        <div className="p-6 overflow-y-auto space-y-4">
+          {/* Compact Item Summary */}
+          <div className="p-3.5 rounded-xl bg-[#F7F6F2] border border-[#E8E6DF] flex items-center gap-3.5">
+            <SafeItemImage
+              src={imageUrl}
+              alt={item.title}
+              containerClassName="w-16 h-16 rounded-lg border border-[#E8E6DF] shrink-0 bg-white"
+              className="w-full h-full object-cover"
+              fallback={<Tag className="w-5 h-5 text-[#245B45]" />}
+            />
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#E4F5E4] text-[#002115]">
+                  Found
                 </span>
-                <span className="flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5" />
+                <span className="text-[12px] text-[#58605B] flex items-center gap-1 tabular-nums">
+                  <Calendar className="w-3 h-3" />
                   {new Date(item.dateTime).toLocaleDateString()}
                 </span>
               </div>
-            </div>
-          </div>
-
-          {/* Privacy Notice */}
-          <div className="p-3.5 rounded-xl bg-[#101311] border border-[#252E27] text-[#9AA49C] text-xs flex items-start gap-3">
-            <Lock className="w-4 h-4 text-[#45B58A] shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <span className="font-semibold text-[#F3F4EF]">Confidential Ownership Proof</span>
-              <p className="leading-relaxed text-xs">
-                Your answers are strictly private and visible only to authorized reviewers. AI matching identifies candidate items, while desk staff confirm final handover.
+              <h4 className="font-headline text-[16px] font-semibold text-[#202722] truncate">
+                {item.title}
+              </h4>
+              <p className="text-[12px] text-[#58605B] flex items-center gap-1 truncate">
+                <MapPin className="w-3.5 h-3.5 text-[#245B45] shrink-0" />
+                <span className="truncate">{locationLabel}</span>
               </p>
             </div>
           </div>
 
-          {isSuccess ? (
-            <div className="py-8 text-center space-y-3">
-              <div className="w-12 h-12 rounded-xl bg-[#45B58A]/12 text-[#45B58A] border border-[#45B58A]/30 flex items-center justify-center mx-auto">
+          {!token ? (
+            <div className="py-6 text-center space-y-3 bg-[#F7F6F2] rounded-xl border border-[#E8E6DF] px-4">
+              <div className="w-10 h-10 rounded-full bg-[#E4F5E4] text-[#245B45] flex items-center justify-center mx-auto">
+                <LogIn className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h4 className="text-[15px] font-semibold text-[#202722]">
+                  Sign in to submit your claim
+                </h4>
+                <p className="text-[13px] text-[#58605B] max-w-xs mx-auto">
+                  You only need to verify one private detail about your item once signed in.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(true)}
+                className="px-5 py-2 bg-[#245B45] hover:bg-[#202722] text-white font-medium text-[13px] rounded-lg transition cursor-pointer"
+              >
+                Sign In to Continue
+              </button>
+            </div>
+          ) : isSuccess ? (
+            <div className="py-6 text-center space-y-3 animate-scale-in">
+              <div className="w-11 h-11 rounded-full bg-[#E4F5E4] text-[#245B45] flex items-center justify-center mx-auto animate-success-pop">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
-              <h4 className="font-display text-base font-semibold text-[#F3F4EF]">
-                Claim Submitted
+              <h4 className="font-headline text-[20px] font-semibold text-[#202722]">
+                Claim submitted
               </h4>
-              <p className="text-xs text-[#9AA49C] max-w-sm mx-auto leading-relaxed">
-                Reviewers have received your evidence. You can track approval status and download your pickup slip under <strong className="text-[#F3F4EF]">My Claims</strong>.
+              <p className="text-[13px] text-[#58605B] max-w-sm mx-auto leading-relaxed">
+                We&apos;ll notify you once approved. Track your status anytime in{" "}
+                <strong className="text-[#202722]">My Claims</strong>.
               </p>
               <div className="pt-2">
                 <button
+                  type="button"
                   onClick={handleClose}
-                  className="px-6 py-2 bg-[#45B58A] hover:bg-[#3CA37C] text-[#0D120F] font-semibold text-xs rounded-lg transition-colors cursor-pointer"
+                  className="px-6 py-2 bg-[#245B45] hover:bg-[#202722] text-white font-medium text-[13px] rounded-lg transition cursor-pointer"
                 >
                   Done
                 </button>
@@ -182,79 +211,72 @@ export default function ClaimModal({
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
-                <div className="flex items-start gap-2.5 p-3 rounded-lg bg-rose-950/50 border border-rose-500/30 text-rose-300 text-xs">
-                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[#FFDAD6]/60 border border-[#BA1A1A]/30 text-[#410002] text-[13px]">
+                  <AlertCircle className="w-4 h-4 text-[#BA1A1A] shrink-0 mt-0.5" />
                   <span>{error}</span>
                 </div>
               )}
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-semibold text-[#F3F4EF] flex items-center gap-1.5">
-                    <KeyRound className="w-3.5 h-3.5 text-[#45B58A]" />
-                    Secret Verification Answer
+                  <label className="text-[13px] font-medium text-[#202722]">
+                    Secret verification detail
                   </label>
-                  <span className="text-[11px] text-[#6D7870]">Required</span>
+                  <span className="text-[11px] font-medium text-[#245B45]">Required</span>
                 </div>
-                <p className="text-xs text-[#9AA49C] mb-2">
-                  Describe private details only the owner would know (wallpaper, engraving, scratches, interior contents).
+                <p className="text-[12px] text-[#58605B] mb-2">
+                  Provide a private detail only the owner would know (contents, engraving, or wallpaper).
                 </p>
                 <textarea
                   required
                   rows={3}
                   value={secretAnswer}
                   onChange={(e) => setSecretAnswer(e.target.value)}
-                  placeholder="e.g., Lockscreen is a golden retriever; small blue sticker on the back..."
-                  className="w-full p-3 bg-[#101311] border border-[#252E27] rounded-lg text-xs text-[#F3F4EF] placeholder:text-[#6D7870] focus:outline-none focus:border-[#45B58A] transition-colors"
+                  placeholder="Describe a unique mark, serial number, or internal item..."
+                  className="w-full p-3 bg-[#F7F6F2] border border-[#E8E6DF] rounded-lg text-[14px] text-[#202722] placeholder:text-[#747B75] focus:outline-none focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 transition-all"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-semibold text-[#F3F4EF] flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5 text-[#45B58A]" />
-                    Proof &amp; Ownership Evidence
+                  <label className="text-[13px] font-medium text-[#202722]">
+                    Receipt, serial no., or extra note
                   </label>
-                  <span className="text-[11px] text-[#6D7870]">Required</span>
+                  <span className="text-[11px] text-[#747B75]">Optional</span>
                 </div>
-                <p className="text-xs text-[#9AA49C] mb-2">
-                  Include serial numbers, purchase receipts, or photos you can show at pickup.
-                </p>
-                <textarea
-                  required
-                  rows={3}
+                <input
+                  type="text"
                   value={proofDetails}
                   onChange={(e) => setProofDetails(e.target.value)}
-                  placeholder="e.g., Serial #C02D1234MD6R; purchase receipt from Al-Hamra..."
-                  className="w-full p-3 bg-[#101311] border border-[#252E27] rounded-lg text-xs text-[#F3F4EF] placeholder:text-[#6D7870] focus:outline-none focus:border-[#45B58A] transition-colors"
+                  placeholder="e.g. Bought from Al-Hamra last month, or serial #..."
+                  className="w-full px-3.5 py-2.5 bg-[#F7F6F2] border border-[#E8E6DF] rounded-lg text-[13px] text-[#202722] placeholder:text-[#747B75] focus:outline-none focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 transition-all"
                 />
               </div>
 
-              <div className="px-3.5 py-2.5 bg-[#101311] rounded-lg border border-[#252E27] text-xs text-[#9AA49C] flex items-center justify-between gap-2">
-                <div className="min-w-0 truncate">
-                  <span className="text-[#6D7870] mr-1.5">Claimant:</span>
-                  <strong className="text-[#F3F4EF]">{user?.name}</strong>{" "}
-                  <span className="text-[#6D7870]">({user?.email})</span>
-                </div>
-                <span className="text-[11px] text-[#45B58A] font-medium shrink-0">Verified</span>
+              <div className="flex items-center gap-2 text-[12px] text-[#58605B] pt-0.5">
+                <Lock className="w-3.5 h-3.5 text-[#245B45] shrink-0" />
+                <span>
+                  Kept private during review
+                  {user?.name ? ` · Claiming as ${user.name}` : ""}
+                </span>
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2.5">
+              <div className="pt-3 flex items-center justify-end gap-2 border-t border-[#E8E6DF]">
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="px-4 py-2 border border-[#252E27] bg-[#101311] hover:border-[#38473C] text-[#9AA49C] hover:text-[#F3F4EF] font-medium text-xs rounded-lg transition-colors cursor-pointer"
+                  className="px-4 py-2 border border-[#E8E6DF] hover:bg-[#F2F1ED] text-[#202722] font-medium text-[13px] rounded-lg transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2 bg-[#45B58A] hover:bg-[#3CA37C] text-[#0D120F] font-semibold text-xs rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                  className="px-5 py-2 bg-[#245B45] hover:bg-[#202722] text-white font-medium text-[13px] rounded-lg transition flex items-center gap-2 disabled:opacity-50 cursor-pointer"
                 >
                   {isSubmitting ? (
                     <>
-                      <span className="w-3.5 h-3.5 border-2 border-[#0D120F]/30 border-t-[#0D120F] rounded-full animate-spin" />
+                      <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                       <span>Submitting...</span>
                     </>
                   ) : (
@@ -266,6 +288,12 @@ export default function ClaimModal({
           )}
         </div>
       </div>
+
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        defaultTab="login"
+      />
     </div>
   );
 }

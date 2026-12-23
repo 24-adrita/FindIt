@@ -60,7 +60,7 @@ export default function AnonymousChatModal({
   useEffect(() => {
     if (!isOpen || !claimId || !token) return;
     let active = true;
-    Promise.resolve().then(() => {
+    const timer = setTimeout(() => {
       if (!active) return;
       setIsLoading(true);
       setError(null);
@@ -76,9 +76,10 @@ export default function AnonymousChatModal({
             setTimeout(scrollToBottom, 150);
           }
         });
-    });
+    }, 0);
     return () => {
       active = false;
+      clearTimeout(timer);
     };
   }, [isOpen, claimId, token, loadMessages]);
 
@@ -122,26 +123,32 @@ export default function AnonymousChatModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-2xl bg-[#161B18] border border-[#252E27] rounded-2xl flex flex-col overflow-hidden max-h-[92vh]">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#202722]/40 backdrop-blur-xs modal-backdrop-in"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-lg bg-white border border-[#E8E6DF] rounded-2xl shadow-xl flex flex-col overflow-hidden max-h-[90vh] modal-panel-in"
+      >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#252E27] bg-[#121614] flex items-center justify-between gap-3">
+        <div className="px-6 py-4 border-b border-[#E8E6DF] bg-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-[#45B58A]/12 border border-[#45B58A]/25 flex items-center justify-center text-[#45B58A] shrink-0">
-              <MessageSquare className="w-4 h-4" />
+            <div className="w-9 h-9 rounded-full bg-[#E4F5E4] text-[#002115] flex items-center justify-center shrink-0">
+              <MessageSquare className="w-4 h-4 text-[#245B45]" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h3 className="font-display text-sm sm:text-base font-semibold text-[#F3F4EF] truncate">
-                  Handover Channel
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-title text-[16px] font-semibold text-[#202722] truncate">
+                  Anonymous Handover Channel
                 </h3>
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#45B58A] shrink-0">
-                  <Lock className="w-3 h-3" />
-                  Anonymous
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#E4F5E4] text-[#002115]">
+                  <Lock className="w-2.5 h-2.5" />
+                  Privacy-Protected
                 </span>
               </div>
-              <p className="text-xs text-[#9AA49C] truncate mt-0.5">
-                Item: <span className="text-[#F3F4EF] font-medium">{itemTitle}</span>
+              <p className="text-[12px] text-[#58605B] truncate mt-0.5">
+                Regarding: <span className="text-[#202722] font-medium">{itemTitle}</span>
               </p>
             </div>
           </div>
@@ -151,45 +158,46 @@ export default function AnonymousChatModal({
               type="button"
               onClick={() => loadMessages()}
               title="Refresh messages"
-              className="p-2 rounded-lg text-[#9AA49C] hover:text-[#F3F4EF] hover:bg-[#1C231E] transition-colors cursor-pointer"
-              aria-label="Refresh messages"
+              className="w-8 h-8 rounded-full border border-[#E8E6DF] text-[#58605B] hover:text-[#202722] hover:bg-[#F2F1ED] flex items-center justify-center transition cursor-pointer"
             >
-              <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin text-[#45B58A]" : ""}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-[#245B45]" : ""}`} />
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-lg text-[#9AA49C] hover:text-[#F3F4EF] hover:bg-[#1C231E] transition-colors cursor-pointer"
-              aria-label="Close"
+              aria-label="Close chat"
+              className="w-8 h-8 rounded-full border border-[#E8E6DF] text-[#58605B] hover:text-[#202722] hover:bg-[#F2F1ED] flex items-center justify-center transition cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Privacy Banner */}
-        <div className="px-5 py-2.5 bg-[#101311] border-b border-[#252E27] flex items-center gap-2.5 text-xs text-[#9AA49C]">
-          <ShieldCheck className="w-4 h-4 text-[#45B58A] shrink-0" />
+        {/* Privacy Notice Banner */}
+        <div className="px-6 py-2.5 bg-[#E4F5E4]/40 border-b border-[#E8E6DF] flex items-center gap-2 text-[12px] text-[#002115]">
+          <ShieldCheck className="w-4 h-4 text-[#245B45] shrink-0" />
           <p>
-            Phone numbers and personal identities stay private. Coordinate safe pickup at verified Sylhet hubs.
+            Phone numbers and personal details stay private. Arrange pickup at a safe public spot in Sylhet.
           </p>
         </div>
 
-        {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-[260px] sm:min-h-[320px] bg-[#101311]">
+        {/* Message Feed */}
+        <div className="flex-1 overflow-y-auto p-5 space-y-3 min-h-[260px] sm:min-h-[300px] bg-[#F7F6F2]">
           {isLoading && messages.length === 0 ? (
-            <div className="h-48 flex flex-col items-center justify-center text-xs text-[#9AA49C] gap-2">
-              <RefreshCw className="w-5 h-5 animate-spin text-[#45B58A]" />
-              <span>Loading handover messages...</span>
+            <div className="h-48 flex flex-col items-center justify-center text-[13px] text-[#58605B] gap-2">
+              <RefreshCw className="w-5 h-5 animate-spin text-[#245B45]" />
+              <span>Connecting to secure handover channel...</span>
             </div>
           ) : messages.length === 0 ? (
-            <div className="h-48 flex flex-col items-center justify-center text-center p-6 text-xs text-[#9AA49C] gap-2">
-              <div className="w-10 h-10 rounded-xl bg-[#161B18] border border-[#252E27] flex items-center justify-center text-[#45B58A] mb-1">
-                <Sparkles className="w-4 h-4" />
+            <div className="h-48 flex flex-col items-center justify-center text-center p-6 gap-2">
+              <div className="w-10 h-10 rounded-full bg-white border border-[#E8E6DF] flex items-center justify-center text-[#245B45]">
+                <Sparkles className="w-5 h-5" />
               </div>
-              <p className="text-[#F3F4EF] font-semibold text-sm">No messages yet</p>
-              <p className="max-w-xs text-[#9AA49C]">
-                Send a message to coordinate pickup desk location and collection time.
+              <p className="font-title text-[14px] font-semibold text-[#202722]">
+                No messages exchanged yet
+              </p>
+              <p className="max-w-xs text-[12px] text-[#58605B]">
+                Start a conversation to agree on a safe meetup spot in Sylhet (such as Zindabazar or Amberkhana).
               </p>
             </div>
           ) : (
@@ -201,25 +209,27 @@ export default function AnonymousChatModal({
               return (
                 <div
                   key={msg._id}
-                  className={`flex flex-col ${isAdmin ? "items-center" : isClaimant ? "items-start" : "items-end"}`}
+                  className={`flex flex-col ${
+                    isAdmin ? "items-center" : isClaimant ? "items-start" : "items-end"
+                  }`}
                 >
                   <div
-                    className={`max-w-[85%] rounded-xl p-3.5 space-y-1.5 border ${
+                    className={`max-w-[85%] rounded-2xl p-3.5 space-y-1 shadow-xs border ${
                       isAdmin
-                        ? "bg-[#161B18] border-[#45B58A]/35 text-[#F3F4EF]"
+                        ? "bg-[#E4F5E4] border-[#245B45]/25 text-[#002115]"
                         : isClaimant
-                        ? "bg-[#161B18] border-[#252E27] text-[#F3F4EF]"
-                        : "bg-[#1C231E] border-amber-500/30 text-[#F3F4EF]"
+                        ? "bg-white border-[#E8E6DF] text-[#202722]"
+                        : "bg-[#FFEFD6] border-[#B89B63]/40 text-[#261900]"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-4 text-[11px]">
+                    <div className="flex items-center justify-between gap-3 text-[11px]">
                       <div className="flex items-center gap-1.5 font-semibold">
-                        {isAdmin && <ShieldCheck className="w-3.5 h-3.5 text-[#45B58A]" />}
-                        {isClaimant && <FileBadge className="w-3.5 h-3.5 text-[#45B58A]" />}
-                        {isFinder && <Building2 className="w-3.5 h-3.5 text-amber-300" />}
+                        {isAdmin && <ShieldCheck className="w-3 h-3 text-[#245B45]" />}
+                        {isClaimant && <FileBadge className="w-3 h-3 text-[#245B45]" />}
+                        {isFinder && <Building2 className="w-3 h-3 text-[#996B1D]" />}
                         <span>{msg.senderAlias}</span>
                       </div>
-                      <span className="text-[11px] font-mono text-[#6D7870] tabular-nums">
+                      <span className="text-[11px] opacity-70 tabular-nums">
                         {new Date(msg.createdAt).toLocaleTimeString([], {
                           hour: "2-digit",
                           minute: "2-digit",
@@ -227,7 +237,7 @@ export default function AnonymousChatModal({
                       </span>
                     </div>
 
-                    <p className="text-xs sm:text-sm whitespace-pre-wrap leading-relaxed text-[#F3F4EF]">
+                    <p className="text-[13px] whitespace-pre-wrap leading-relaxed">
                       {msg.message}
                     </p>
                   </div>
@@ -238,57 +248,51 @@ export default function AnonymousChatModal({
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Quick Coordination Replies */}
-        <div className="px-4 py-2.5 bg-[#121614] border-t border-[#252E27] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          <span className="text-[11px] font-medium text-[#6D7870] shrink-0 mr-1">
+        {/* Quick Coordination Chips */}
+        <div className="px-4 py-2.5 bg-white border-t border-[#E8E6DF] flex items-center gap-1.5 overflow-x-auto">
+          <span className="text-[11px] font-medium text-[#58605B] uppercase tracking-wider shrink-0 mr-1">
             Quick:
           </span>
-          {[
-            {
-              label: "City Corp Helpdesk",
-              text: "Meet at Sylhet City Corporation Helpdesk at 3:00 PM.",
-            },
-            {
-              label: "Bringing ID",
-              text: "I will bring my National ID / Photo ID for physical verification.",
-            },
-            {
-              label: "Campus Gate Checkpoint",
-              text: "Can we verify at Shahjalal University Surma Gate checkpoint?",
-            },
-            {
-              label: "Handover Confirmed",
-              text: "Property verified and handover completed successfully. Thank you!",
-            },
-          ].map((chip) => (
-            <button
-              key={chip.label}
-              type="button"
-              onClick={() => applyQuickChip(chip.text)}
-              className="text-[11px] px-2.5 py-1 rounded-md bg-[#161B18] hover:bg-[#1C231E] text-[#9AA49C] hover:text-[#F3F4EF] border border-[#252E27] hover:border-[#38473C] transition-colors shrink-0 cursor-pointer whitespace-nowrap"
-            >
-              {chip.label}
-            </button>
-          ))}
+          <button
+            type="button"
+            onClick={() => applyQuickChip("Can we meet near Zindabazar Point at 3:00 PM?")}
+            className="text-[11px] px-2.5 py-1 rounded-full bg-[#F7F6F2] hover:border-[#245B45] text-[#202722] border border-[#E8E6DF] transition shrink-0 cursor-pointer"
+          >
+            Zindabazar Meetup
+          </button>
+          <button
+            type="button"
+            onClick={() => applyQuickChip("I will bring a photo ID for verification.")}
+            className="text-[11px] px-2.5 py-1 rounded-full bg-[#F7F6F2] hover:border-[#245B45] text-[#202722] border border-[#E8E6DF] transition shrink-0 cursor-pointer"
+          >
+            Bringing Photo ID
+          </button>
+          <button
+            type="button"
+            onClick={() => applyQuickChip("Can we meet near Amberkhana Point?")}
+            className="text-[11px] px-2.5 py-1 rounded-full bg-[#F7F6F2] hover:border-[#245B45] text-[#202722] border border-[#E8E6DF] transition shrink-0 cursor-pointer"
+          >
+            Amberkhana Hub
+          </button>
         </div>
 
-        {/* Composer */}
+        {/* Input Bar */}
         <form
           onSubmit={handleSend}
-          className="p-3 sm:p-4 bg-[#121614] border-t border-[#252E27] flex items-center gap-2"
+          className="p-4 bg-white border-t border-[#E8E6DF] flex items-center gap-2"
         >
           <input
             type="text"
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
-            placeholder="Type an anonymous handover message..."
+            placeholder="Type anonymous message (e.g. handover details)..."
             disabled={isSending}
-            className="flex-1 bg-[#101311] border border-[#252E27] rounded-lg px-3.5 py-2.5 text-xs sm:text-sm text-[#F3F4EF] placeholder-[#6D7870] focus:outline-none focus:border-[#45B58A] transition-colors disabled:opacity-50"
+            className="flex-1 bg-[#F7F6F2] border border-[#E8E6DF] rounded-lg px-3.5 py-2 text-[13px] text-[#202722] placeholder:text-[#747B75] focus:outline-none focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 transition disabled:opacity-50"
           />
           <button
             type="submit"
             disabled={!inputText.trim() || isSending}
-            className="px-4 py-2.5 rounded-lg bg-[#45B58A] hover:bg-[#3CA37C] disabled:opacity-40 text-[#0D120F] font-semibold text-xs sm:text-sm transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+            className="px-4 py-2 rounded-lg bg-[#245B45] hover:bg-[#202722] disabled:opacity-40 text-white font-medium text-[13px] transition flex items-center gap-1.5 shrink-0 cursor-pointer disabled:cursor-not-allowed"
           >
             {isSending ? (
               <RefreshCw className="w-4 h-4 animate-spin" />
@@ -302,8 +306,8 @@ export default function AnonymousChatModal({
         </form>
 
         {error && (
-          <div className="px-4 py-2 bg-rose-950/60 border-t border-rose-500/30 text-rose-300 text-xs flex items-center gap-1.5">
-            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+          <div className="px-4 py-2 bg-[#FFDAD6] border-t border-[#BA1A1A]/30 text-[#410002] text-[12px] flex items-center gap-1.5">
+            <AlertCircle className="w-3.5 h-3.5 shrink-0 text-[#BA1A1A]" />
             <span>{error}</span>
           </div>
         )}

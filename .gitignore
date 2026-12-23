@@ -30,7 +30,6 @@ models_cache/
 .cache/
 
 # IDE & OS files
-.aistudio/
 .vscode/
 .idea/
 *.swp

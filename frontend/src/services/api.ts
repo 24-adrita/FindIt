@@ -1,105 +1,35 @@
 import { StoredItemReport, ReportType, ItemCategory } from "../types/item";
 
-// Always use same-origin Next.js App Router API routes (/api/*).
-const API_BASE = "";
-
-async function sleep(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(new DOMException("Aborted", "AbortError"));
-      return;
-    }
-    const timer = setTimeout(() => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    }, ms);
-    const onAbort = () => {
-      clearTimeout(timer);
-      reject(new DOMException("Aborted", "AbortError"));
-    };
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
-}
-
-async function fetchWithRetry(
-  url: string,
-  init?: RequestInit,
-  retries = 3
-): Promise<Response> {
-  let lastError: unknown;
-  const requestInit: RequestInit = {
-    ...init,
-    credentials: init?.credentials ?? "same-origin",
-  };
-
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    if (requestInit.signal?.aborted) {
-      throw new DOMException("Aborted", "AbortError");
-    }
-    try {
-      const res = await fetch(url, requestInit);
-      const contentType = res.headers.get("content-type") || "";
-      const isWarmupHtml =
-        url.includes("/api/") && contentType.toLowerCase().includes("text/html");
-
-      if (((res.status >= 502 && res.status <= 504) || isWarmupHtml) && attempt < retries) {
-        await sleep(450 * (attempt + 1), requestInit.signal ?? undefined);
-        continue;
-      }
-      return res;
-    } catch (err) {
-      lastError = err;
-      if (err instanceof DOMException && err.name === "AbortError") {
-        throw err;
-      }
-      if (attempt < retries) {
-        await sleep(450 * (attempt + 1), requestInit.signal ?? undefined);
-        continue;
-      }
-    }
-  }
-
-  if (lastError instanceof TypeError) {
-    throw new Error("Server is warming up or unreachable. Please try again in a moment.");
-  }
-  throw lastError;
-}
-
-async function safeParseJson<T = Record<string, unknown>>(res: Response): Promise<T> {
-  const text = await res.text();
-  if (!text) {
-    return {} as T;
-  }
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    throw new Error(
-      res.ok
-        ? "Unexpected non-JSON response from server."
-        : `Server returned status ${res.status}. Please try again.`
-    );
-  }
-}
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 /**
- * Resolves an image URL cleanly for same-origin Next.js static assets, data URLs, or configured external hosts.
+ * Resolves an image URL to an absolute URL pointing to the backend static file server if relative.
  */
 export function resolveImageUrl(url?: string | null): string | null {
   if (!url || typeof url !== "string") return null;
-  const trimmed = url.trim();
+  let trimmed = url.trim();
   if (!trimmed) return null;
+
+  // Rewrite legacy localhost/127.0.0.1 upload or dataset URLs to relative paths
+  const localMatch = trimmed.match(
+    /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(\/(?:uploads|dataset_images)\/.*)$/i
+  );
+  if (localMatch) {
+    trimmed = localMatch[1];
+  }
+
   if (trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("data:")) {
+    // Upgrade http://onrender.com links to https:// to avoid mixed-content blocking
+    if (/^http:\/\/[^/]+\.onrender\.com\//i.test(trimmed)) {
+      return trimmed.replace(/^http:\/\//i, "https://");
+    }
     return trimmed;
   }
   const cleanPath = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
-  if (
-    cleanPath.startsWith("/dataset_images") ||
-    cleanPath.startsWith("/images") ||
-    cleanPath.startsWith("/api/")
-  ) {
+  if (cleanPath.startsWith("/dataset_images") || cleanPath.startsWith("/images/")) {
     return cleanPath;
   }
-  return API_BASE ? `${API_BASE}${cleanPath}` : cleanPath;
+  return `${API_BASE}${cleanPath}`;
 }
 
 /**
@@ -135,9 +65,9 @@ export function normalizeItemReport(raw: Record<string, unknown>): StoredItemRep
     primaryColor: (raw.primaryColor || "Black") as string,
     secondaryColor: (raw.secondaryColor || "None") as string,
     campusLocation:
-      ((locationObj?.campusZone || raw.campusLocation || "lib_main") as string),
+      ((locationObj?.campusZone || raw.campusLocation || "other") as string),
     specificLocation:
-      ((locationObj?.specificLocation || raw.specificLocation || "Campus") as string),
+      ((locationObj?.specificLocation || raw.specificLocation || "Sylhet") as string),
     location: locationObj
       ? {
           campusZone: (locationObj.campusZone || "") as string,
@@ -179,7 +109,7 @@ export async function checkBackendHealth(): Promise<{
   message?: string;
 }> {
   try {
-    const res = await fetchWithRetry(`${API_BASE}/api/health`, {
+    const res = await fetch(`${API_BASE}/api/health`, {
       method: "GET",
       cache: "no-store",
     });
@@ -188,7 +118,7 @@ export async function checkBackendHealth(): Promise<{
       return { isOnline: false, databaseStatus: "unhealthy" };
     }
 
-    const data = await safeParseJson<{ database?: { status?: string }; service?: string }>(res);
+    const data = await res.json();
     return {
       isOnline: true,
       databaseStatus: data.database?.status || "unknown",
@@ -207,15 +137,12 @@ export async function checkBackendHealth(): Promise<{
 /**
  * Fetch items list from backend MongoDB with optional filters.
  */
-export async function fetchItems(
-  filters?: {
-    type?: string;
-    category?: string;
-    status?: string;
-    search?: string;
-  },
-  options?: { signal?: AbortSignal }
-): Promise<StoredItemReport[]> {
+export async function fetchItems(filters?: {
+  type?: string;
+  category?: string;
+  status?: string;
+  search?: string;
+}): Promise<StoredItemReport[]> {
   const queryParams = new URLSearchParams();
   if (filters?.type && filters.type !== "all") queryParams.append("type", filters.type);
   if (filters?.category && filters.category !== "all") queryParams.append("category", filters.category);
@@ -224,25 +151,24 @@ export async function fetchItems(
 
   const url = `${API_BASE}/api/items${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
 
-  const res = await fetchWithRetry(url, {
+  const res = await fetch(url, {
     method: "GET",
     headers: {
       "Accept": "application/json",
     },
     cache: "no-store",
-    signal: options?.signal,
   });
 
   if (!res.ok) {
     let errMessage = `Error ${res.status}: Failed to fetch items`;
     try {
-      const errJson = await safeParseJson<{ message?: string }>(res);
+      const errJson = await res.json();
       if (errJson.message) errMessage = errJson.message;
     } catch {}
     throw new Error(errMessage);
   }
 
-  const json = await safeParseJson<{ success?: boolean; data?: Record<string, unknown>[] }>(res);
+  const json = await res.json();
   if (!json.success || !Array.isArray(json.data)) {
     throw new Error("Invalid API response format from backend.");
   }
@@ -259,13 +185,13 @@ export async function submitItemReport(formData: FormData, token?: string): Prom
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const res = await fetchWithRetry(`${API_BASE}/api/items`, {
+  const res = await fetch(`${API_BASE}/api/items`, {
     method: "POST",
     headers,
     body: formData,
   });
 
-  const json = await safeParseJson<{ success?: boolean; message?: string; errors?: string[]; data?: Record<string, unknown> }>(res);
+  const json = await res.json();
 
   if (!res.ok || !json.success) {
     const errorMsg = json.message || (json.errors ? json.errors.join(", ") : "Failed to create report");
@@ -279,7 +205,7 @@ export async function submitItemReport(formData: FormData, token?: string): Prom
  * Fetch a single item report by ID.
  */
 export async function fetchItemById(id: string): Promise<StoredItemReport> {
-  const res = await fetchWithRetry(`${API_BASE}/api/items/${id}`, {
+  const res = await fetch(`${API_BASE}/api/items/${id}`, {
     method: "GET",
     headers: {
       "Accept": "application/json",
@@ -287,7 +213,7 @@ export async function fetchItemById(id: string): Promise<StoredItemReport> {
     cache: "no-store",
   });
 
-  const json = await safeParseJson<{ success?: boolean; message?: string; data?: Record<string, unknown> }>(res);
+  const json = await res.json();
 
   if (!res.ok || !json.success) {
     throw new Error(json.message || `Failed to fetch item ${id}`);
@@ -313,13 +239,13 @@ export async function fetchMatchesForItem(
     }
   }
 
-  const res = await fetchWithRetry(`${API_BASE}/api/items/${id}/matches?topK=${topK}`, {
+  const res = await fetch(`${API_BASE}/api/items/${id}/matches?topK=${topK}`, {
     method: "GET",
     headers,
     cache: "no-store",
   });
 
-  const json = await safeParseJson<import("../types/item").MatchResponse & { message?: string }>(res);
+  const json = await res.json();
 
   if (!res.ok || !json.success) {
     throw new Error(json.message || `Failed to fetch AI matches for report ${id}`);
@@ -344,13 +270,13 @@ export async function registerUser(userData: {
   studentId?: string;
   phone?: string;
 }): Promise<AuthResponse> {
-  const res = await fetchWithRetry(`${API_BASE}/api/auth/register`, {
+  const res = await fetch(`${API_BASE}/api/auth/register`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(userData),
   });
 
-  const json = await safeParseJson<AuthResponse>(res);
+  const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.message || "Registration failed.");
   }
@@ -367,15 +293,16 @@ export async function registerUser(userData: {
 export async function logoutUser(token?: string | null): Promise<void> {
   if (!token) return;
   try {
-    await fetchWithRetry(`${API_BASE}/api/auth/logout`, {
+    await fetch(`${API_BASE}/api/auth/logout`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-    }, 1);
-  } catch {
+    });
+  } catch (err) {
     // Non-blocking fallback; client logout proceeds even if network fails
+    console.warn("Session logout notice:", err);
   }
 }
 
@@ -383,13 +310,13 @@ export async function loginUser(credentials: {
   email: string;
   password: string;
 }): Promise<AuthResponse> {
-  const res = await fetchWithRetry(`${API_BASE}/api/auth/login`, {
+  const res = await fetch(`${API_BASE}/api/auth/login`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(credentials),
   });
 
-  const json = await safeParseJson<AuthResponse>(res);
+  const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.message || "Invalid email or password.");
   }
@@ -417,13 +344,13 @@ export async function googleLoginUser(payload?: {
     accessToken: payload?.accessToken,
   };
 
-  const res = await fetchWithRetry(`${API_BASE}/api/auth/google`, {
+  const res = await fetch(`${API_BASE}/api/auth/google`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
 
-  const json = await safeParseJson<AuthResponse>(res);
+  const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.message || "Google sign-in failed.");
   }
@@ -435,7 +362,7 @@ export async function googleLoginUser(payload?: {
  * Fetch profile for the currently authenticated user.
  */
 export async function fetchCurrentUser(token: string): Promise<UserProfile> {
-  const res = await fetchWithRetry(`${API_BASE}/api/auth/me`, {
+  const res = await fetch(`${API_BASE}/api/auth/me`, {
     method: "GET",
     headers: {
       "Authorization": `Bearer ${token}`,
@@ -444,7 +371,7 @@ export async function fetchCurrentUser(token: string): Promise<UserProfile> {
     cache: "no-store",
   });
 
-  const json = await safeParseJson<{ success?: boolean; message?: string; user: UserProfile }>(res);
+  const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.message || "Failed to fetch user profile.");
   }
@@ -459,7 +386,7 @@ export async function submitClaim(
   payload: CreateClaimPayload,
   token: string
 ): Promise<{ success: boolean; message: string; data: Partial<Claim> }> {
-  const res = await fetchWithRetry(`${API_BASE}/api/claims`, {
+  const res = await fetch(`${API_BASE}/api/claims`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -468,7 +395,7 @@ export async function submitClaim(
     body: JSON.stringify(payload),
   });
 
-  const json = await safeParseJson<{ success: boolean; message: string; data: Partial<Claim> }>(res);
+  const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.message || "Failed to submit ownership claim.");
   }
@@ -480,7 +407,7 @@ export async function submitClaim(
  * Fetch all claims filed by the currently authenticated student.
  */
 export async function fetchMyClaims(token: string): Promise<Claim[]> {
-  const res = await fetchWithRetry(`${API_BASE}/api/claims/my-claims`, {
+  const res = await fetch(`${API_BASE}/api/claims/my-claims`, {
     method: "GET",
     headers: {
       "Authorization": `Bearer ${token}`,
@@ -489,7 +416,7 @@ export async function fetchMyClaims(token: string): Promise<Claim[]> {
     cache: "no-store",
   });
 
-  const json = await safeParseJson<{ success?: boolean; message?: string; data?: Claim[] }>(res);
+  const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.message || "Failed to retrieve your claims.");
   }
@@ -505,7 +432,7 @@ export async function fetchAdminClaims(
   status?: string
 ): Promise<{ total: number; data: Claim[] }> {
   const query = status && status !== "all" ? `?status=${status}` : "";
-  const res = await fetchWithRetry(`${API_BASE}/api/claims${query}`, {
+  const res = await fetch(`${API_BASE}/api/claims${query}`, {
     method: "GET",
     headers: {
       "Authorization": `Bearer ${token}`,
@@ -514,7 +441,7 @@ export async function fetchAdminClaims(
     cache: "no-store",
   });
 
-  const json = await safeParseJson<{ success?: boolean; message?: string; total?: number; data?: Claim[] }>(res);
+  const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.message || "Failed to fetch claims for administrative review.");
   }
@@ -531,7 +458,7 @@ export async function updateClaimStatus(
   reviewNotes: string,
   token: string
 ): Promise<{ success: boolean; message: string; data: { claim: Claim; itemStatus: string } }> {
-  const res = await fetchWithRetry(`${API_BASE}/api/claims/${claimId}/status`, {
+  const res = await fetch(`${API_BASE}/api/claims/${claimId}/status`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -540,7 +467,7 @@ export async function updateClaimStatus(
     body: JSON.stringify({ status, reviewNotes }),
   });
 
-  const json = await safeParseJson<{ success: boolean; message: string; data: { claim: Claim; itemStatus: string } }>(res);
+  const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.message || "Failed to update claim review status.");
   }
@@ -560,7 +487,7 @@ export async function fetchNotifications(
   unreadOnly = false
 ): Promise<NotificationsResponse> {
   const query = unreadOnly ? "?unreadOnly=true" : "";
-  const res = await fetchWithRetry(`${API_BASE}/api/notifications${query}`, {
+  const res = await fetch(`${API_BASE}/api/notifications${query}`, {
     method: "GET",
     headers: {
       "Authorization": `Bearer ${token}`,
@@ -569,7 +496,7 @@ export async function fetchNotifications(
     cache: "no-store",
   });
 
-  const json = await safeParseJson<NotificationsResponse & { message?: string }>(res);
+  const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.message || "Failed to fetch notifications.");
   }
@@ -584,7 +511,7 @@ export async function markNotificationAsRead(
   notificationId: string,
   token: string
 ): Promise<{ success: boolean; unreadCount: number; data: NotificationItem }> {
-  const res = await fetchWithRetry(`${API_BASE}/api/notifications/${notificationId}/read`, {
+  const res = await fetch(`${API_BASE}/api/notifications/${notificationId}/read`, {
     method: "PATCH",
     headers: {
       "Authorization": `Bearer ${token}`,
@@ -592,7 +519,7 @@ export async function markNotificationAsRead(
     },
   });
 
-  const json = await safeParseJson<{ success: boolean; message?: string; unreadCount: number; data: NotificationItem }>(res);
+  const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.message || "Failed to mark notification as read.");
   }
@@ -606,7 +533,7 @@ export async function markNotificationAsRead(
 export async function markAllNotificationsAsRead(
   token: string
 ): Promise<{ success: boolean; unreadCount: number }> {
-  const res = await fetchWithRetry(`${API_BASE}/api/notifications/read-all`, {
+  const res = await fetch(`${API_BASE}/api/notifications/read-all`, {
     method: "PATCH",
     headers: {
       "Authorization": `Bearer ${token}`,
@@ -614,7 +541,7 @@ export async function markAllNotificationsAsRead(
     },
   });
 
-  const json = await safeParseJson<{ success: boolean; message?: string; unreadCount: number }>(res);
+  const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.message || "Failed to mark all notifications as read.");
   }
@@ -632,13 +559,13 @@ export async function generateVerificationChallenges(item: {
   brand?: string;
   uniqueMarks?: string;
 }): Promise<{ success: boolean; source: string; challenges: string[] }> {
-  const res = await fetchWithRetry(`${API_BASE}/api/items/generate-challenge`, {
+  const res = await fetch(`${API_BASE}/api/items/generate-challenge`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(item),
   });
 
-  const json = await safeParseJson<{ success: boolean; message?: string; source: string; challenges: string[] }>(res);
+  const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.message || "Failed to generate verification challenges.");
   }
@@ -662,19 +589,8 @@ export async function getAIWeights(): Promise<{
     acceptanceRate: number;
   };
 }> {
-  const res = await fetchWithRetry(`${API_BASE}/api/items/weights`);
-  const json = await safeParseJson<{
-    success: boolean;
-    message?: string;
-    currentWeights: Record<string, number>;
-    initialWeights: Record<string, number>;
-    feedbackStats: {
-      totalFeedbackCount: number;
-      positiveMatches: number;
-      negativeMatches: number;
-      acceptanceRate: number;
-    };
-  }>(res);
+  const res = await fetch(`${API_BASE}/api/items/weights`);
+  const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.message || "Failed to fetch weights.");
   }
@@ -689,12 +605,12 @@ export async function tuneAIWeights(weights: Record<string, number>): Promise<{
   message: string;
   activeWeights: Record<string, number>;
 }> {
-  const res = await fetchWithRetry(`${API_BASE}/api/items/weights/tune`, {
+  const res = await fetch(`${API_BASE}/api/items/weights/tune`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ weights }),
   });
-  const json = await safeParseJson<{ success: boolean; detail?: string; message: string; activeWeights: Record<string, number> }>(res);
+  const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.detail || json.message || "Failed to tune weights.");
   }
@@ -709,8 +625,8 @@ export async function resetAIWeights(): Promise<{
   message: string;
   activeWeights: Record<string, number>;
 }> {
-  const res = await fetchWithRetry(`${API_BASE}/api/items/weights/reset`, { method: "POST" });
-  const json = await safeParseJson<{ success: boolean; message: string; activeWeights: Record<string, number> }>(res);
+  const res = await fetch(`${API_BASE}/api/items/weights/reset`, { method: "POST" });
+  const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.message || "Failed to reset weights.");
   }
@@ -727,29 +643,70 @@ export async function submitMatchFeedback(payload: {
   reportedScore?: number;
   notes?: string;
 }): Promise<{ success: boolean; message: string }> {
-  const res = await fetchWithRetry(`${API_BASE}/api/items/match-feedback`, {
+  const res = await fetch(`${API_BASE}/api/items/match-feedback`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
-  return safeParseJson<{ success: boolean; message: string }>(res);
+  const json = await res.json();
+  return json;
 }
 
 /**
  * Inspect live cache telemetry and fallback mechanisms across services.
  */
 export async function getAICacheTelemetry(): Promise<Record<string, unknown>> {
-  const res = await fetchWithRetry(`${API_BASE}/api/items/cache-telemetry`);
-  return safeParseJson<Record<string, unknown>>(res);
+  const res = await fetch(`${API_BASE}/api/items/cache-telemetry`);
+  return res.json();
 }
 
+
+export interface RealValidationPairRecord {
+  lost_id: string;
+  lost_title: string;
+  lost_desc?: string;
+  lost_img?: string;
+  found_id: string;
+  found_title: string;
+  found_desc?: string;
+  found_img?: string;
+  brand?: string;
+  is_ground_truth: boolean;
+  category: string;
+  sub_scores: {
+    visual: number;
+    textual: number;
+    location: number;
+    time: number;
+    attribute: number;
+  };
+  combined_score: number;
+}
+
+export interface BenchmarkAblationMetrics {
+  MRR: number;
+  n_queries: number;
+  "R@1": number;
+  "P@1": number;
+  "R@3": number;
+  "P@3": number;
+  "R@5": number;
+  "P@5": number;
+  "R@10": number;
+  "P@10": number;
+}
 
 export interface BenchmarkSummaryResponse {
   success: boolean;
   datasetInfo: {
     totalPairs: number;
     positiveGroundTruthPairs: number;
-    candidatePoolSize: number;
+    candidatePoolSize?: number;
+    researchItemsCount?: number;
+    researchLostQueries?: number;
+    researchFoundGallery?: number;
+    researchSplitCounts?: { train: number; validation: number; test: number };
+    syntheticPairsCount?: number;
     categoriesCount: number;
     vectorDimensions: {
       visualOpenCLIP: number;
@@ -771,20 +728,38 @@ export interface BenchmarkSummaryResponse {
       time: number;
       attribute: number;
     };
+    researchThreeFactorTuned?: {
+      visual: number;
+      textual: number;
+      attribute: number;
+    };
     simplexEvaluationsCount: number;
     tuningRationale: string;
   };
   irMetrics: {
     mrr: number;
+    nQueries?: number;
     recallAt1?: number;
     precisionAt1?: number;
-    "recall@1"?: number;
-    "precision@1"?: number;
-    "recall@3"?: number;
-    "precision@3"?: number;
-    "recall@5"?: number;
-    "precision@5"?: number;
+    recallAt3?: number;
+    precisionAt3?: number;
+    recallAt5?: number;
+    precisionAt5?: number;
+    recallAt10?: number;
+    precisionAt10?: number;
+    testSplit?: {
+      nQueries: number;
+      mrr: number;
+      recallAt1: number;
+      precisionAt1: number;
+      recallAt3: number;
+      precisionAt3: number;
+      recallAt5: number;
+      precisionAt5: number;
+    };
   };
+  ablationStudy?: Record<string, BenchmarkAblationMetrics> | null;
+  ablationTestSplit?: Record<string, BenchmarkAblationMetrics> | null;
   thresholdSensitivity: Array<{
     threshold: number;
     precision: number;
@@ -800,139 +775,81 @@ export interface BenchmarkSummaryResponse {
     batchInference: string;
     missingModalityDegradation: string;
   };
-  cacheTelemetry?: {
-    cachedItemsCount: number;
-    totalStoreItems: number;
-    cacheHits: number;
-    cacheMisses: number;
-    activeWeights: Record<string, number>;
-  };
-  openImagesEvaluation?: {
-    generatedAt: string;
-    elapsedMs: number;
-    datasetSource: string;
-    datasetStats: {
-      totalItems: number;
-      lostQueries: number;
-      foundGallery: number;
-      groundTruthPairsAnnotated: number;
-      positiveGroundTruthPairs: number;
-      negativeDistractorPairs: number;
-      trainSplitItems: number;
-      validationSplitItems: number;
-      testSplitItems: number;
-      categoriesCount: number;
-      categoryBreakdown: Record<string, number>;
+  realValidationData?: {
+    dataset_name?: string;
+    description?: string;
+    total_pairs?: number;
+    positive_pairs?: number;
+    negative_pairs?: number;
+    ranking_metrics?: {
+      top1_accuracy: number;
+      top3_accuracy: number;
+      top5_accuracy: number;
+      mrr: number;
+      precision_at_1?: number;
+      precision_at_3?: number;
+      precision_at_5?: number;
+      recall_at_1?: number;
+      recall_at_3?: number;
+      recall_at_5?: number;
     };
-    weights: {
-      baseline5Factor: Record<string, number>;
-      tuned5Factor: Record<string, number>;
-      tuned3FactorValidation: Record<string, number>;
-    };
-    settings: Record<
+    ablation_5_factor?: Record<
       string,
       {
-        setting: string;
-        validationQueries: number;
-        testQueries: number;
-        fullQueries: number;
-        simplexEvaluated: number;
-        tunedWeights3Factor: Record<string, number>;
-        validationTunedMetrics: Record<string, number>;
-        test: Record<string, Record<string, number>>;
-        fullGallery250: Record<string, Record<string, number>>;
-        thresholdSweep: Array<{
-          threshold: number;
-          precision: number;
-          recall: number;
-          f1_score: number;
-          tp: number;
-          fp: number;
-          tn: number;
-          fn: number;
-        }>;
+        MRR: number;
+        n_queries: number;
+        "R@1": number;
+        "P@1": number;
+        "R@3": number;
+        "P@3": number;
+        "R@5": number;
+        "P@5": number;
       }
     >;
-    samplePairs: Array<{
-      pairId: number;
-      groupId: string;
-      isGroundTruthMatch: boolean;
-      category: string;
-      color: string;
-      lost: {
-        itemId: string;
-        description: string;
-        imageUrl: string;
-        sourceDataset: string;
-        originalImageId: string;
-        license: string;
-      };
-      found: {
-        itemId: string;
-        description: string;
-        imageUrl: string;
-        sourceDataset: string;
-        originalImageId: string;
-        license: string;
-      };
-      scores: {
-        visual: number;
-        textual: number;
-        attribute: number;
-        combined: number;
-      };
+    classification_metrics?: {
+      decision_threshold: number;
+      precision: number;
+      recall: number;
+      f1_score: number;
+      confusion_matrix: { tp: number; fp: number; tn: number; fn: number };
+    };
+    threshold_sensitivity?: Array<{
+      threshold: number;
+      precision: number;
+      recall: number;
+      f1_score: number;
+      tp: number;
+      fp: number;
+      tn: number;
+      fn: number;
     }>;
+    score_distribution?: {
+      mean_positive_score: number;
+      mean_negative_score: number;
+      separation_margin: number;
+    };
+    weights_used?: {
+      visual: number;
+      textual: number;
+      location: number;
+      time: number;
+      attribute: number;
+    };
+    sample_top_pairs?: RealValidationPairRecord[];
   } | null;
-  realValidationData?: Record<string, unknown> | null;
-}
-
-/**
- * Trigger batch embedding + vector caching for active items (up to 50 per call).
- */
-export async function runBatchEmbed(itemIds?: string[]): Promise<{
-  success: boolean;
-  processedCount: number;
-  newlyComputed: number;
-  cacheHits: number;
-  elapsedMs: number;
-  totalCachedItems: number;
-  totalItems: number;
-}> {
-  const res = await fetchWithRetry(`${API_BASE}/api/items/batch-embed`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(itemIds ? { itemIds } : {}),
-  });
-  const json = await safeParseJson<{
-    success: boolean;
-    message?: string;
-    processedCount: number;
-    newlyComputed: number;
-    cacheHits: number;
-    elapsedMs: number;
-    totalCachedItems: number;
-    totalItems: number;
-  }>(res);
-  if (!res.ok || !json.success) {
-    throw new Error(json.message || "Failed to execute batch embedding.");
-  }
-  return json;
 }
 
 /**
  * Fetch Academic IR Benchmark metrics, weight grid-search tuning, and threshold evaluation.
  */
-export async function fetchBenchmarkSummary(
-  options?: { signal?: AbortSignal }
-): Promise<BenchmarkSummaryResponse> {
-  const res = await fetchWithRetry(`${API_BASE}/api/items/benchmark/summary`, {
+export async function fetchBenchmarkSummary(): Promise<BenchmarkSummaryResponse> {
+  const res = await fetch(`${API_BASE}/api/items/benchmark/summary`, {
     method: "GET",
     headers: { Accept: "application/json" },
     cache: "no-store",
-    signal: options?.signal,
   });
 
-  const json = await safeParseJson<BenchmarkSummaryResponse & { message?: string }>(res);
+  const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.message || "Failed to load academic benchmark summary.");
   }
@@ -968,7 +885,7 @@ export async function fetchClaimAiExplanation(
   claimId: string,
   token: string
 ): Promise<ClaimAiExplanationResponse> {
-  const res = await fetchWithRetry(`${API_BASE}/api/claims/${claimId}/ai-explanation`, {
+  const res = await fetch(`${API_BASE}/api/claims/${claimId}/ai-explanation`, {
     method: "GET",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -977,7 +894,7 @@ export async function fetchClaimAiExplanation(
     cache: "no-store",
   });
 
-  const json = await safeParseJson<ClaimAiExplanationResponse & { message?: string }>(res);
+  const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.message || "Failed to generate AI explanation for this claim.");
   }
@@ -1003,14 +920,14 @@ export async function fetchClaimMessages(
   claimId: string,
   token: string
 ): Promise<ChatMessageItem[]> {
-  const res = await fetchWithRetry(`${API_BASE}/api/claims/${claimId}/messages`, {
+  const res = await fetch(`${API_BASE}/api/claims/${claimId}/messages`, {
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: "application/json",
     },
     cache: "no-store",
   });
-  const json = await safeParseJson<{ success?: boolean; message?: string; data?: ChatMessageItem[] }>(res);
+  const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.message || "Failed to load messages.");
   }
@@ -1025,7 +942,7 @@ export async function sendClaimMessage(
   message: string,
   token: string
 ): Promise<ChatMessageItem> {
-  const res = await fetchWithRetry(`${API_BASE}/api/claims/${claimId}/messages`, {
+  const res = await fetch(`${API_BASE}/api/claims/${claimId}/messages`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -1034,7 +951,7 @@ export async function sendClaimMessage(
     },
     body: JSON.stringify({ message }),
   });
-  const json = await safeParseJson<{ success?: boolean; message?: string; data: ChatMessageItem }>(res);
+  const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.message || "Failed to send message.");
   }

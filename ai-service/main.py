@@ -1,4 +1,5 @@
 import logging
+import os
 from contextlib import asynccontextmanager
 from typing import Optional, List, Dict, Any
 from fastapi import FastAPI, HTTPException, status, Query
@@ -63,7 +64,7 @@ app = FastAPI(
 )
 
 # Restrict CORS to internal backend and frontend origins
-allowed_origins_env = os.getenv("CORS_ORIGINS", "http://backend:5000,http://localhost:5000,http://localhost:3000")
+allowed_origins_env = os.getenv("CORS_ORIGINS", "http://backend:5000,http://localhost:5000,http://localhost:3000,http://localhost:3001")
 allowed_origins = [orig.strip() for orig in allowed_origins_env.split(",") if orig.strip()]
 
 app.add_middleware(

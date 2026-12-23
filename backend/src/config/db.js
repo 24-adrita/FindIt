@@ -13,12 +13,10 @@ try {
  */
 const connectDB = async () => {
   try {
-    mongoose.set("bufferCommands", false);
     const mongoURI = process.env.MONGODB_URI || "mongodb://localhost:27017/findit";
     
     const conn = await mongoose.connect(mongoURI, {
-      serverSelectionTimeoutMS: 2000, // Timeout after 2s if server cannot be reached
-      connectTimeoutMS: 2000,
+      serverSelectionTimeoutMS: 5000, // Timeout after 5s if server cannot be reached
     });
 
     console.log(`✅ [MongoDB] Connected successfully to host: ${conn.connection.host}`);

@@ -36,19 +36,15 @@ router.post("/", authenticateToken, claimLimiter, async (req, res) => {
       });
     }
 
-    if (!secretVerificationAnswer || !secretVerificationAnswer.trim()) {
+    if (!secretVerificationAnswer || secretVerificationAnswer.trim().length < 3) {
       return res.status(400).json({
         success: false,
-        message: "Secret verification answer is required.",
+        message: "Please share at least a short identifying detail (3+ characters) to verify ownership.",
       });
     }
 
-    if (!proofDetails || !proofDetails.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Proof and distinguishing details are required.",
-      });
-    }
+    const sanitizedProofDetails =
+      typeof proofDetails === "string" ? proofDetails.trim() : "";
 
     // 2. Validate target item existence and status
     const item = await ItemReport.findById(itemId);
@@ -94,7 +90,7 @@ router.post("/", authenticateToken, claimLimiter, async (req, res) => {
       claimantId: req.user._id,
       itemId: item._id,
       secretVerificationAnswer: secretVerificationAnswer.trim(),
-      proofDetails: proofDetails.trim(),
+      proofDetails: sanitizedProofDetails,
       status: "pending",
     });
 
@@ -102,7 +98,7 @@ router.post("/", authenticateToken, claimLimiter, async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: "Ownership claim submitted successfully. Campus security will review your private evidence.",
+      message: "Claim submitted! An administrator will review your details shortly.",
       data: {
         _id: savedClaim._id,
         claimantId: savedClaim.claimantId,

@@ -129,7 +129,7 @@ const loginLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   handler: rateLimitHandler,
-  skipSuccessfulRequests: false,
+  skipSuccessfulRequests: true,
 });
 
 const registerLimiter = rateLimit({

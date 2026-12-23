@@ -31,7 +31,6 @@ export default function NotificationBell() {
   const [isMarkingAll, setIsMarkingAll] = useState(false);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const prevUnreadRef = useRef(0);
 
   const playChime = useCallback(() => {
     try {
@@ -56,7 +55,7 @@ export default function NotificationBell() {
       osc.start();
       osc.stop(ctx.currentTime + 0.25);
     } catch {
-      // Ignore autoplay restrictions
+      // Audio autoplay policy fallback
     }
   }, []);
 
@@ -69,10 +68,9 @@ export default function NotificationBell() {
         const res = await fetchNotifications(token);
         const newUnread = res.unreadCount || 0;
 
-        if (newUnread > prevUnreadRef.current && prevUnreadRef.current > 0) {
+        if (newUnread > unreadCount && unreadCount > 0) {
           playChime();
         }
-        prevUnreadRef.current = newUnread;
 
         setNotifications(res.data || []);
         setUnreadCount(newUnread);
@@ -82,7 +80,7 @@ export default function NotificationBell() {
         if (showLoadingSpinner) setIsLoading(false);
       }
     },
-    [token, playChime]
+    [token, unreadCount, playChime]
   );
 
   const [prevToken, setPrevToken] = useState(token);
@@ -95,19 +93,14 @@ export default function NotificationBell() {
   }
 
   useEffect(() => {
-    if (!token) {
-      prevUnreadRef.current = 0;
-      return;
-    }
+    if (!token) return;
 
     let isMounted = true;
     fetchNotifications(token)
       .then((res) => {
         if (isMounted) {
-          const next = res.unreadCount || 0;
-          prevUnreadRef.current = next;
           setNotifications(res.data || []);
-          setUnreadCount(next);
+          setUnreadCount(res.unreadCount || 0);
         }
       })
       .catch((err) => {
@@ -125,9 +118,8 @@ export default function NotificationBell() {
         fetchNotifications(token)
           .then((res) => {
             if (isMounted) {
-              const prev = prevUnreadRef.current;
+              const prev = unreadCount;
               const next = res.unreadCount || 0;
-              prevUnreadRef.current = next;
               setNotifications(res.data || []);
               setUnreadCount(next);
 
@@ -151,7 +143,7 @@ export default function NotificationBell() {
       isMounted = false;
       clearInterval(interval);
     };
-  }, [token, playChime]);
+  }, [token, unreadCount, playChime]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -183,11 +175,7 @@ export default function NotificationBell() {
       setNotifications((prev) =>
         prev.map((n) => (n._id === notif._id ? { ...n, isRead: true } : n))
       );
-      setUnreadCount((prev) => {
-        const next = Math.max(0, prev - 1);
-        prevUnreadRef.current = next;
-        return next;
-      });
+      setUnreadCount((prev) => Math.max(0, prev - 1));
 
       try {
         await markNotificationAsRead(notif._id, token);
@@ -213,7 +201,6 @@ export default function NotificationBell() {
       await markAllNotificationsAsRead(token);
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
       setUnreadCount(0);
-      prevUnreadRef.current = 0;
     } catch (err) {
       console.warn("Failed to mark all notifications as read:", err);
     } finally {
@@ -244,26 +231,31 @@ export default function NotificationBell() {
         onClick={handleToggle}
         aria-label="View notifications"
         aria-expanded={isOpen}
-        className="relative p-2 rounded-lg text-[#9AA49C] hover:text-[#F3F4EF] hover:bg-[#1C231E] border border-transparent hover:border-[#252E27] transition-colors cursor-pointer"
+        className="relative inline-flex items-center justify-center w-9 h-9 rounded-full text-[#58605B] bg-white border border-[#E8E6DF] hover:text-[#202722] hover:bg-[#F2F1ED] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245B45]"
       >
-        <Bell className="w-4 h-4" />
+        <Bell className="w-4 h-4" aria-hidden="true" />
 
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[16px] h-[16px] px-1 text-[10px] font-mono font-bold text-[#0D120F] bg-[#45B58A] rounded-full border-2 border-[#101311] tabular-nums">
+          <span className="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-[#E4F5E4] text-[#002115] border border-[#E8E6DF] font-label text-[11px] font-medium tabular-nums">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-[#161B18] rounded-xl border border-[#252E27] overflow-hidden z-50 animate-fade-in">
-          <div className="px-4 py-3 bg-[#121614] border-b border-[#252E27] flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs">
-              <span className="font-semibold text-[#F3F4EF]">Notifications</span>
-              <span className="text-[#6D7870]" aria-hidden="true">·</span>
-              <span className={`tabular-nums ${unreadCount > 0 ? "text-[#45B58A] font-medium" : "text-[#6D7870]"}`}>
-                {unreadCount > 0 ? `${unreadCount} unread` : "All caught up"}
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-[#E8E6DF] rounded-2xl shadow-lg overflow-hidden z-50 animate-scale-in">
+          <div className="px-4 py-3 bg-[#F7F6F2] border-b border-[#E8E6DF] flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="font-title text-[14px] font-semibold text-[#202722]">
+                Notifications
               </span>
+              {unreadCount > 0 ? (
+                <span className="font-label text-[12px] font-medium text-[#245B45] tabular-nums">
+                  {unreadCount} new
+                </span>
+              ) : (
+                <span className="font-label text-[12px] text-[#747B75]">All caught up</span>
+              )}
             </div>
 
             {unreadCount > 0 && (
@@ -271,7 +263,7 @@ export default function NotificationBell() {
                 type="button"
                 onClick={handleMarkAllRead}
                 disabled={isMarkingAll}
-                className="text-xs font-medium text-[#45B58A] hover:underline flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                className="text-[12px] font-medium text-[#245B45] hover:text-[#202722] transition flex items-center gap-1 disabled:opacity-50 cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" />
                 <span>Mark all read</span>
@@ -279,20 +271,20 @@ export default function NotificationBell() {
             )}
           </div>
 
-          <div className="max-h-80 overflow-y-auto divide-y divide-[#252E27]">
+          <div className="max-h-80 overflow-y-auto divide-y divide-[#E8E6DF]">
             {isLoading ? (
-              <div className="py-10 text-center text-[#9AA49C]">
-                <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-[#45B58A]" />
-                <span className="text-xs">Checking updates...</span>
+              <div className="py-10 text-center text-[#58605B]">
+                <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-[#245B45]" />
+                <span className="text-[12px]">Checking updates...</span>
               </div>
             ) : notifications.length === 0 ? (
               <div className="py-10 px-4 text-center">
-                <div className="w-10 h-10 bg-[#101311] text-[#45B58A] rounded-xl border border-[#252E27] flex items-center justify-center mx-auto mb-3">
+                <div className="w-10 h-10 bg-[#F2F1ED] border border-[#E8E6DF] rounded-full flex items-center justify-center mx-auto mb-2.5 text-[#245B45]">
                   <Bell className="w-4 h-4" />
                 </div>
-                <p className="text-xs font-semibold text-[#F3F4EF]">No notifications yet</p>
-                <p className="text-xs text-[#9AA49C] mt-1 max-w-[230px] mx-auto leading-relaxed">
-                  Match alerts and claim updates will appear here automatically.
+                <p className="text-[13px] font-semibold text-[#202722]">No Alerts Yet</p>
+                <p className="text-[12px] text-[#58605B] mt-1 max-w-[220px] mx-auto leading-relaxed">
+                  When matching items are found or claim updates arrive, alerts appear here.
                 </p>
               </div>
             ) : (
@@ -303,72 +295,77 @@ export default function NotificationBell() {
                     key={notif._id}
                     type="button"
                     onClick={() => handleNotificationClick(notif)}
-                    className={`w-full text-left p-3.5 transition-colors flex items-start gap-3 hover:bg-[#1C231E] cursor-pointer ${
-                      isUnread ? "bg-[#1C231E]/60" : "bg-[#161B18]"
+                    className={`w-full text-left p-3.5 transition-colors flex items-start gap-3 hover:bg-[#F7F6F2] cursor-pointer ${
+                      isUnread ? "bg-[#E4F5E4]/25" : "bg-white"
                     }`}
                   >
                     <div className="shrink-0 mt-0.5">
                       {notif.type === "match_alert" ? (
-                        <div className="w-8 h-8 rounded-lg bg-[#45B58A]/12 border border-[#45B58A]/25 text-[#45B58A] flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-full bg-[#E4F5E4] text-[#245B45] flex items-center justify-center">
                           <Sparkles className="w-4 h-4" />
                         </div>
                       ) : notif.type === "claim_approved" ? (
-                        <div className="w-8 h-8 rounded-lg bg-[#45B58A]/12 border border-[#45B58A]/25 text-[#45B58A] flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-full bg-[#E4F5E4] text-[#245B45] flex items-center justify-center">
                           <CheckCircle2 className="w-4 h-4" />
                         </div>
                       ) : notif.type === "claim_rejected" ? (
-                        <div className="w-8 h-8 rounded-lg bg-rose-500/12 border border-rose-500/25 text-rose-400 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-full bg-[#FFDAD6] text-[#BA1A1A] flex items-center justify-center">
                           <XCircle className="w-4 h-4" />
                         </div>
                       ) : (
-                        <div className="w-8 h-8 rounded-lg bg-[#101311] border border-[#252E27] text-[#9AA49C] flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-full bg-[#F2F1ED] text-[#58605B] flex items-center justify-center">
                           <Info className="w-4 h-4" />
                         </div>
                       )}
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center justify-between gap-1">
                         <h4
-                          className={`text-xs truncate ${
-                            isUnread ? "font-semibold text-[#F3F4EF]" : "font-medium text-[#9AA49C]"
+                          className={`text-[13px] truncate ${
+                            isUnread ? "font-semibold text-[#202722]" : "font-medium text-[#58605B]"
                           }`}
                         >
                           {notif.title}
                         </h4>
-                        <span className="text-[11px] text-[#6D7870] shrink-0 tabular-nums">
+                        <span className="text-[11px] text-[#747B75] shrink-0 tabular-nums">
                           {formatRelativeTime(notif.createdAt)}
                         </span>
                       </div>
 
-                      <p className="text-xs text-[#9AA49C] line-clamp-2 mt-1 leading-snug">
+                      <p className="text-[12px] text-[#58605B] line-clamp-2 mt-0.5 leading-snug">
                         {notif.message}
                       </p>
 
                       {notif.matchScore ? (
                         <div className="mt-1.5">
-                          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[#45B58A] tabular-nums">
-                            {notif.matchScore}% match found
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#E4F5E4] text-[#002115] tabular-nums">
+                            <Sparkles className="w-3 h-3" />
+                            {notif.matchScore}% Match
                           </span>
                         </div>
                       ) : null}
                     </div>
+
+                    {isUnread && (
+                      <span className="w-2 h-2 rounded-full bg-[#245B45] shrink-0 self-center" />
+                    )}
                   </button>
                 );
               })
             )}
           </div>
 
-          <div className="p-2.5 bg-[#121614] border-t border-[#252E27] text-center">
+          <div className="p-2.5 bg-[#F7F6F2] border-t border-[#E8E6DF] text-center">
             <button
               type="button"
               onClick={() => {
                 setIsOpen(false);
                 router.push("/explore");
               }}
-              className="text-xs font-medium text-[#9AA49C] hover:text-[#45B58A] transition-colors flex items-center justify-center gap-1.5 mx-auto cursor-pointer"
+              className="text-[12px] font-medium text-[#245B45] hover:text-[#202722] transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <span>Explore all items</span>
+              <span>Explore All Live Items in Sylhet</span>
               <ExternalLink className="w-3 h-3" />
             </button>
           </div>
