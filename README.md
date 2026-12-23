@@ -4,7 +4,7 @@ FindIt is an intelligent, privacy-first, explainable lost-and-found matching pla
 
 ## 🌐 Live Website
 
-* **Live Demo:** https://find-it-neon-ten.vercel.app
+* **Live Demo:** https://findit-sylhet.vercel.app
 
 ---
 
@@ -12,7 +12,7 @@ FindIt is an intelligent, privacy-first, explainable lost-and-found matching pla
 
 ```
   ┌───────────────────────┐
-  │ Next.js 16 Frontend   │ (TypeScript, Tailwind, Linear/Vercel Dark UI, Leaflet Maps)
+  │ Next.js 16 Frontend   │ (TypeScript, Tailwind, Editorial SaaS UI, Leaflet Maps)
   └──────────┬────────────┘
              │ multipart/form-data (Images, GPS/Zone, Metadata)
              ▼
