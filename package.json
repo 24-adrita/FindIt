@@ -1,0 +1,17 @@
+{
+  "name": "findit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FindIt — Explainable Multimodal Lost and Found Matching Platform",
+  "scripts": {
+    "setup": "npm --prefix frontend install && npm --prefix backend install",
+    "dev": "npm --prefix frontend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "build": "npm --prefix frontend run build",
+    "start": "npm --prefix frontend run start",
+    "start:backend": "npm --prefix backend run start",
+    "lint": "npm --prefix frontend run lint",
+    "test:security": "npm --prefix backend run test:security"
+  }
+}
