@@ -1,15 +1,12 @@
 "use client";
 
 import React, { Suspense, useState, useEffect } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  ArrowLeft,
-  ShieldCheck,
 } from "lucide-react";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
@@ -32,7 +29,6 @@ function LoginPageContent() {
 
   const initialTab = searchParams.get("tab") === "register" ? "register" : "login";
   const redirectTarget = getSafeRedirect(searchParams.get("redirect"));
-  const loggedOutFlag = searchParams.get("loggedOut") === "1";
   const expiredFlag = searchParams.get("reason") === "expired";
 
   const [tab, setTab] = useState<"login" | "register">(initialTab);
@@ -237,33 +233,11 @@ function LoginPageContent() {
       <Navbar />
 
       <main className="flex-1 flex flex-col items-center justify-center px-6 py-10 lg:py-14 page-enter">
-        <div className="w-full max-w-md space-y-5">
-          <div className="flex items-center justify-between">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 font-label text-[13px] font-medium text-[#464E49] hover:text-[#1E2420] transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Back to FindIt</span>
-            </Link>
-
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ECE8DE] border border-[#DDD7CB] text-[11px] font-semibold uppercase tracking-wider text-[#245B45]">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Verified Session</span>
-            </span>
-          </div>
-
-          {loggedOutFlag && !error && !successMsg && (
-            <div className="p-3.5 rounded-xl bg-[#E2F0E4] border border-[#245B45]/25 text-[#0B2B1D] text-[13px] font-medium flex items-center gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-[#245B45] shrink-0" />
-              <span>You have been signed out cleanly. Sign in below to continue.</span>
-            </div>
-          )}
-
+        <div className="w-full max-w-md space-y-4">
           {expiredFlag && !error && !successMsg && (
             <div className="p-3.5 rounded-xl bg-[#F9EBD2] border border-[#B89B63]/45 text-[#3B2804] text-[13px] font-medium flex items-center gap-2.5">
               <AlertCircle className="w-4 h-4 text-[#996B1D] shrink-0" />
-              <span>Your previous session expired or was revoked. Please sign in again.</span>
+              <span>Your previous session expired. Please sign in again.</span>
             </div>
           )}
 

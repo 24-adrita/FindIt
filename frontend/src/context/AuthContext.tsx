@@ -253,9 +253,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setIsLoading(false);
 
           if ((hadActiveUser || storedToken) && isProtectedPath(pathnameRef.current)) {
-            routerRef.current.replace(
-              `/login?reason=expired&redirect=${encodeURIComponent(pathnameRef.current || "/")}`
-            );
+            routerRef.current.replace("/");
           }
         } else {
           // Never display an unverified profile if session validation fails
@@ -358,13 +356,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(
     async (options: LogoutOptions = {}) => {
-      const { redirect = true, reason = "logout" } = options;
+      const { redirect = true } = options;
       isLoggingOutRef.current = true;
       isAuthenticatingRef.current = false;
       verifyAbortRef.current?.abort();
       authEpochRef.current += 1;
 
       const tokenToRevoke = token || getStoredSessionToken();
+      const currentPath = pathnameRef.current;
 
       clearClientAuthStorage();
       setToken(null);
@@ -376,10 +375,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await logoutUser(tokenToRevoke);
       isLoggingOutRef.current = false;
 
-      if (redirect) {
-        const loginUrl =
-          reason === "expired" ? "/login?reason=expired" : "/login?loggedOut=1";
-        router.replace(loginUrl);
+      if (redirect && (isProtectedPath(currentPath) || currentPath === "/login")) {
+        router.replace("/");
       }
     },
     [token, router]
@@ -396,7 +393,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       setIsLoading(false);
       if (isProtectedPath(pathname)) {
-        router.replace("/login?loggedOut=1");
+        router.replace("/");
       }
     };
 

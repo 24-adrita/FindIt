@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ShieldCheck,
   Clock,
@@ -51,7 +50,6 @@ import {
 
 export default function AdminDashboardPage() {
   const { user, token, isLoading: authLoading } = useAuth();
-  const router = useRouter();
   const [claims, setClaims] = useState<Claim[]>([]);
   const [isFetchingClaims, setIsFetchingClaims] = useState(false);
   const isLoading = authLoading || isFetchingClaims;
@@ -135,12 +133,7 @@ export default function AdminDashboardPage() {
     setError(null);
     setSearchQuery("");
 
-    if (!user || !token) {
-      router.replace("/login?redirect=/admin");
-      return;
-    }
-
-    if (user.role !== "admin") {
+    if (!user || !token || user.role !== "admin") {
       return;
     }
 
@@ -152,7 +145,7 @@ export default function AdminDashboardPage() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [authLoading, token, user, user?._id, user?.role, loadClaims, router]);
+  }, [authLoading, token, user, user?._id, user?.role, loadClaims]);
 
   const getLocationName = (locId: string) => {
     return formatSylhetLocation(locId);
@@ -363,12 +356,33 @@ export default function AdminDashboardPage() {
         )}
 
         {/* Auth Gate */}
-        {authLoading || !user ? (
+        {authLoading ? (
           <div className="rounded-2xl bg-[#FAF8F4] border border-[#DDD7CB] p-12 text-center space-y-3 shadow-xs">
             <RefreshCw className="w-6 h-6 animate-spin text-[#245B45] mx-auto" />
             <p className="text-[13px] font-medium text-[#3F4742]">
-              {authLoading ? "Checking session..." : "Redirecting to admin sign in..."}
+              Checking session...
             </p>
+          </div>
+        ) : !user ? (
+          <div className="rounded-2xl bg-[#FAF8F4] border border-[#DDD7CB] p-10 text-center max-w-md mx-auto space-y-4 shadow-xs">
+            <div className="w-11 h-11 bg-[#E2F0E4] text-[#245B45] rounded-xl flex items-center justify-center mx-auto">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <div className="space-y-1">
+              <h2 className="font-headline text-[22px] font-semibold text-[#1E2420]">
+                Admin sign in required
+              </h2>
+              <p className="font-body text-[13px] text-[#3F4742]">
+                Sign in with an administrator account to review ownership claims and approve item handovers.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAuthModalOpen(true)}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#245B45] hover:bg-[#1E2420] text-[#F5F2EB] font-label text-[13px] font-medium transition cursor-pointer"
+            >
+              <span>Sign In</span>
+            </button>
           </div>
         ) : user.role !== "admin" ? (
           <div className="rounded-2xl bg-[#FAF8F4] border border-[#BA1A1A]/30 p-10 text-center max-w-md mx-auto space-y-4 shadow-xs">

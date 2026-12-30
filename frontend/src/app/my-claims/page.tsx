@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
   Clock,
@@ -32,7 +31,6 @@ import SafeItemImage from "../../components/SafeItemImage";
 
 export default function MyClaimsPage() {
   const { user, token, isLoading: authLoading } = useAuth();
-  const router = useRouter();
   const [claims, setClaims] = useState<Claim[]>([]);
   const [isFetchingClaims, setIsFetchingClaims] = useState(false);
   const isLoading = authLoading || isFetchingClaims;
@@ -85,7 +83,6 @@ export default function MyClaimsPage() {
     setSearchQuery("");
 
     if (!user || !token) {
-      router.replace("/login?redirect=/my-claims");
       return;
     }
 
@@ -97,7 +94,7 @@ export default function MyClaimsPage() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [authLoading, user?._id, user, token, loadClaims, router]);
+  }, [authLoading, user?._id, user, token, loadClaims]);
 
   const getLocationText = (item: StoredItemReport) => {
     const zoneId = item.location?.campusZone || item.campusLocation || "";
@@ -243,10 +240,35 @@ export default function MyClaimsPage() {
         )}
 
         {/* Content States */}
-        {authLoading || !user ? (
+        {authLoading ? (
           <div className="rounded-2xl bg-[#FAF8F4] border border-[#DDD7CB] p-12 text-center text-[13px] font-medium text-[#3F4742] shadow-xs">
             <RefreshCw className="w-6 h-6 animate-spin text-[#245B45] mx-auto mb-2" />
-            {authLoading ? "Verifying your session..." : "Redirecting to sign in..."}
+            Verifying your session...
+          </div>
+        ) : !user ? (
+          <div className="rounded-2xl bg-[#FAF8F4] border border-[#DDD7CB] p-10 text-center max-w-md mx-auto space-y-4 shadow-xs">
+            <div className="w-11 h-11 bg-[#E2F0E4] text-[#245B45] rounded-xl flex items-center justify-center mx-auto">
+              <LogIn className="w-5 h-5" />
+            </div>
+            <div className="space-y-1">
+              <h2 className="font-headline text-[22px] font-semibold text-[#1E2420]">
+                Sign in to view your claims
+              </h2>
+              <p className="font-body text-[13px] text-[#3F4742]">
+                Sign in to track your ownership claim statuses, pickup slips, and handover chats.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthModalTab("login");
+                setAuthModalOpen(true);
+              }}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#245B45] hover:bg-[#1E2420] text-[#F5F2EB] font-label text-[13px] font-medium transition cursor-pointer"
+            >
+              <LogIn className="w-4 h-4" />
+              <span>Sign In</span>
+            </button>
           </div>
         ) : error ? (
           <div className="p-4 rounded-xl bg-[#FCE2DF]/60 border border-[#BA1A1A]/30 text-[#520808] text-[13px] flex items-center gap-2">
