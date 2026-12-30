@@ -13,12 +13,12 @@ import ProposalModal from "../components/ProposalModal";
 import HowItWorksModal from "../components/HowItWorksModal";
 import HowItWorksSection from "../components/HowItWorksSection";
 import SearchModal from "../components/SearchModal";
+import HeroMatchPreview from "../components/HeroMatchPreview";
 import Footer from "../components/Footer";
 import { SAMPLE_CAMPUS_ITEMS } from "../data/sampleItems";
 import { StoredItemReport, ReportType } from "../types/item";
 import { fetchItems } from "../services/api";
 import {
-  Sparkles,
   PlusCircle,
   ShieldCheck,
 } from "lucide-react";
@@ -159,7 +159,7 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F6F2] text-[#202722] selection:bg-[#E4F5E4] selection:text-[#002115]">
+    <div className="min-h-screen flex flex-col bg-[#F3F0EA] text-[#1E2420] selection:bg-[#E2F0E4] selection:text-[#0B2B1D]">
       <Navbar
         onOpenWeights={() => setIsWeightsOpen(true)}
         onOpenHowItWorks={() => setIsHowItWorksOpen(true)}
@@ -174,7 +174,7 @@ export default function Home() {
 
       {/* Editorial Hero Section with Animated Sylhet Backdrop */}
       {activeTab === "feed" && (
-        <section className="relative overflow-hidden border-b border-[#E8E6DF] bg-[#18221D]">
+        <section className="relative overflow-hidden border-b border-[#DDD7CB] bg-[#18221D]">
           {/* Animated Full-Bleed Sylhet Background Photo & Atmospheric Overlay */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
             <img
@@ -189,14 +189,14 @@ export default function Home() {
             {/* Left Editorial Copy */}
             <div className="lg:col-span-6 flex flex-col items-start gap-6">
               {/* Community Trust Indicator */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-white/80 shadow-md">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FAF8F4] border border-[#FAF8F4] shadow-md">
                 <ShieldCheck className="w-4 h-4 text-[#245B45]" aria-hidden="true" />
-                <span className="font-label text-[12px] leading-[16px] font-medium text-[#202722] tabular-nums">
+                <span className="font-label text-[12px] leading-[16px] font-medium text-[#1E2420] tabular-nums">
                   Sylhet Network · {items.length} active reports · 94.2% AI match accuracy
                 </span>
               </div>
 
-              <h1 className="font-display text-[32px] leading-[38px] lg:text-[52px] lg:leading-[60px] font-semibold tracking-[-0.5px] text-white text-balance drop-shadow-xs">
+              <h1 className="font-display text-[32px] leading-[38px] lg:text-[52px] lg:leading-[60px] font-semibold tracking-[-0.5px] text-[#F5F2EB] text-balance drop-shadow-xs">
                 Lost Something?{" "}
                 <span className="italic hero-italic-accent">
                   Let’s Find It.
@@ -212,7 +212,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={handleOpenLostReport}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#245B45] text-white font-label text-[14px] font-medium hover:bg-[#1C4736] transition-colors duration-150 shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#18221D] cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#245B45] text-[#F5F2EB] font-label text-[14px] font-medium hover:bg-[#1C4736] transition-colors duration-150 shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#18221D] cursor-pointer"
                 >
                   <PlusCircle className="w-4 h-4" aria-hidden="true" />
                   <span>Report Lost Item</span>
@@ -221,7 +221,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={handleOpenFoundReport}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-white text-[#202722] border border-white/90 font-label text-[14px] font-medium hover:bg-[#F2F1ED] transition-colors duration-150 shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#18221D] cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#FAF8F4] text-[#1E2420] border border-[#FAF8F4] font-label text-[14px] font-medium hover:bg-[#ECE8DE] transition-colors duration-150 shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#18221D] cursor-pointer"
                 >
                   <span>Report Found Item</span>
                 </button>
@@ -241,7 +241,7 @@ export default function Home() {
               {/* Editorial Trust Pillars */}
               <div className="grid grid-cols-3 gap-3 sm:gap-6 pt-5 hero-pillars-row w-full max-w-lg">
                 <div className="flex flex-col gap-0.5">
-                  <span className="font-headline text-[22px] sm:text-[32px] leading-[30px] sm:leading-[40px] font-semibold text-white tabular-nums whitespace-nowrap">
+                  <span className="font-headline text-[22px] sm:text-[32px] leading-[30px] sm:leading-[40px] font-semibold text-[#F5F2EB] tabular-nums whitespace-nowrap">
                     4.2 hrs
                   </span>
                   <span className="font-label text-[10px] sm:text-[12px] leading-[14px] font-medium uppercase tracking-wider hero-pillar-label">
@@ -249,7 +249,7 @@ export default function Home() {
                   </span>
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <span className="font-headline text-[22px] sm:text-[32px] leading-[30px] sm:leading-[40px] font-semibold text-white tabular-nums whitespace-nowrap">
+                  <span className="font-headline text-[22px] sm:text-[32px] leading-[30px] sm:leading-[40px] font-semibold text-[#F5F2EB] tabular-nums whitespace-nowrap">
                     18 zones
                   </span>
                   <span className="font-label text-[10px] sm:text-[12px] leading-[14px] font-medium uppercase tracking-wider hero-pillar-label">
@@ -257,7 +257,7 @@ export default function Home() {
                   </span>
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <span className="font-headline text-[22px] sm:text-[32px] leading-[30px] sm:leading-[40px] font-semibold text-white tabular-nums whitespace-nowrap">
+                  <span className="font-headline text-[22px] sm:text-[32px] leading-[30px] sm:leading-[40px] font-semibold text-[#F5F2EB] tabular-nums whitespace-nowrap">
                     100%
                   </span>
                   <span className="font-label text-[10px] sm:text-[12px] leading-[14px] font-medium uppercase tracking-wider hero-pillar-label">
@@ -267,35 +267,9 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Right Editorial Visual Composition */}
-            <div className="lg:col-span-6 relative pb-4 sm:pb-6">
-              <div className="relative rounded-2xl overflow-hidden border border-white/90 bg-white p-2.5 shadow-[0_24px_48px_-12px_rgba(10,16,13,0.45)]">
-                <div className="aspect-[4/3] w-full rounded-xl overflow-hidden bg-[#F2F1ED]">
-                  <img
-                    src="/images/stitch-hero.png"
-                    alt="Everyday belongings including a leather wallet, canvas backpack, smartphone, brass keys, and hardcover book arranged on warm ivory linen"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              </div>
-
-              {/* Subtle AI Match Floating Preview Card */}
-              <div className="hidden sm:flex items-center gap-3.5 bg-white border border-[#E8E6DF] rounded-xl p-3.5 shadow-lg absolute bottom-0 left-6 max-w-xs animate-hero-float">
-                <div className="w-10 h-10 rounded-full bg-[#E4F5E4] text-[#002115] flex items-center justify-center shrink-0">
-                  <Sparkles className="w-5 h-5 text-[#245B45]" aria-hidden="true" />
-                </div>
-                <div className="flex flex-col">
-                  <div className="flex items-center gap-2">
-                    <span className="font-title text-[14px] font-semibold text-[#202722] tabular-nums">
-                      96% AI Match
-                    </span>
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#B89B63]" aria-hidden="true" />
-                  </div>
-                  <span className="font-body text-[12px] text-[#58605B]">
-                    Visual + Sylhet zone proximity
-                  </span>
-                </div>
-              </div>
+            {/* Right Explainable AI Matching UI Preview */}
+            <div className="lg:col-span-6">
+              <HeroMatchPreview />
             </div>
           </div>
         </section>
@@ -313,7 +287,7 @@ export default function Home() {
       )}
 
       {/* Main Content Area */}
-      <main ref={contentRef} className="flex-1 py-10 lg:py-14 bg-[#F7F6F2]">
+      <main ref={contentRef} className="flex-1 py-10 lg:py-14 bg-[#F3F0EA]">
         <div className="max-w-7xl mx-auto px-6 lg:px-12 space-y-6">
           {activeTab === "feed" && (
             <div id="recent-items" className="page-enter">
@@ -356,19 +330,19 @@ export default function Home() {
 
           {activeTab === "admin" && (
             <div id="admin-preview" className="page-enter space-y-4">
-              <div className="flex items-center justify-between p-4 bg-white text-[#202722] rounded-2xl border border-[#E8E6DF] shadow-xs">
+              <div className="flex items-center justify-between p-4 bg-[#FAF8F4] text-[#1E2420] rounded-2xl border border-[#DDD7CB] shadow-xs">
                 <div>
-                  <h2 className="font-headline text-[20px] font-semibold text-[#202722]">
+                  <h2 className="font-headline text-[20px] font-semibold text-[#1E2420]">
                     Verification &amp; Recovery Management Portal
                   </h2>
-                  <p className="text-[12px] text-[#58605B]">
+                  <p className="text-[12px] text-[#3F4742]">
                     Review incoming claims, inspect match confidence scores, and verify legitimate ownership.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab("feed")}
-                  className="px-3.5 py-1.5 rounded-lg text-[12px] font-medium text-[#202722] bg-[#F7F6F2] border border-[#E8E6DF] hover:bg-[#F2F1ED] transition cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg text-[12px] font-medium text-[#1E2420] bg-[#F3F0EA] border border-[#DDD7CB] hover:bg-[#ECE8DE] transition cursor-pointer"
                 >
                   &larr; Back to Items Feed
                 </button>

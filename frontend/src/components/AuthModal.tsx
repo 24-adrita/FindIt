@@ -56,7 +56,7 @@ interface AuthModalProps {
 }
 
 const INPUT_CLASS =
-  "w-full h-11 px-3.5 bg-[#F7F6F2] border border-[#E8E6DF] rounded-lg text-[14px] text-[#202722] placeholder:text-[#747B75] focus:outline-none focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 transition-all duration-150";
+  "w-full h-11 px-3.5 bg-[#ECE8DE] border border-[#DDD7CB] rounded-lg text-[14px] text-[#1E2420] placeholder:text-[#636C66] placeholder:opacity-100 focus:bg-[#FAF8F4] focus:outline-none focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 transition-all duration-150";
 
 export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalProps) {
   const { login, register, googleLogin } = useAuth();
@@ -349,19 +349,19 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
   return (
     <div
       onClick={handleCloseModal}
-      className="auth-modal-root auth-backdrop-in fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#202722]/40 backdrop-blur-xs overflow-y-auto"
+      className="auth-modal-root auth-backdrop-in fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#1E2420]/40 backdrop-blur-xs overflow-y-auto"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={isLoginTab ? "Sign in" : "Create account"}
         onClick={(e) => e.stopPropagation()}
-        className="auth-modal-in relative w-full max-w-[820px] max-h-[92vh] overflow-y-auto md:overflow-hidden md:min-h-[560px] bg-white rounded-2xl border border-[#E8E6DF] shadow-xl flex flex-col md:flex-row text-left text-[#202722]"
+        className="auth-modal-in relative w-full max-w-[820px] max-h-[92vh] overflow-y-auto md:overflow-hidden md:min-h-[560px] bg-[#FAF8F4] rounded-2xl border border-[#DDD7CB] shadow-xl flex flex-col md:flex-row text-left text-[#1E2420]"
       >
         <button
           type="button"
           onClick={handleCloseModal}
-          className="absolute top-4 right-4 z-40 w-8 h-8 rounded-full border border-[#E8E6DF] bg-white text-[#58605B] hover:text-[#202722] hover:bg-[#F2F1ED] flex items-center justify-center transition cursor-pointer"
+          className="absolute top-4 right-4 z-40 w-8 h-8 rounded-full border border-[#DDD7CB] bg-[#FAF8F4] text-[#3F4742] hover:text-[#1E2420] hover:bg-[#ECE8DE] flex items-center justify-center transition cursor-pointer"
           aria-label="Close modal"
         >
           <X className="w-4 h-4" />
@@ -369,25 +369,25 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
 
         {/* LEFT PANE: Sign In */}
         <div
-          className={`w-full md:w-1/2 px-7 py-8 sm:px-10 sm:py-9 flex flex-col justify-between bg-white transition-opacity duration-200 ${
+          className={`w-full md:w-1/2 px-7 py-8 sm:px-10 sm:py-9 flex flex-col justify-between bg-[#FAF8F4] transition-opacity duration-200 ${
             !isLoginTab ? "md:opacity-0 md:pointer-events-none md:invisible" : "opacity-100 visible"
           } ${isLoginTab ? "block" : "hidden md:flex"}`}
         >
           <div key={isLoginTab ? "login-active" : "login-idle"} className="auth-form-up">
-            <h3 className="font-headline text-[26px] leading-tight font-semibold text-[#202722] tracking-tight pr-8 md:pr-0">
+            <h3 className="font-headline text-[26px] leading-tight font-semibold text-[#1E2420] tracking-tight pr-8 md:pr-0">
               Sign In to FindIt
             </h3>
-            <p className="text-[14px] text-[#58605B] mt-1">
+            <p className="text-[14px] text-[#3F4742] mt-1">
               Welcome back to the Sylhet recovery network.
             </p>
 
             {/* Mobile Switcher */}
-            <div className="flex md:hidden p-1 mt-5 bg-[#F2F1ED] rounded-lg border border-[#E8E6DF]">
+            <div className="flex md:hidden p-1 mt-5 bg-[#ECE8DE] rounded-lg border border-[#DDD7CB]">
               <button
                 type="button"
                 onClick={() => handleTabChange("login")}
                 className={`flex-1 py-2 text-[13px] font-medium rounded-md transition cursor-pointer ${
-                  tab === "login" ? "bg-[#245B45] text-white" : "text-[#58605B]"
+                  tab === "login" ? "bg-[#245B45] text-[#F5F2EB]" : "text-[#3F4742]"
                 }`}
               >
                 Sign in
@@ -396,7 +396,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
                 type="button"
                 onClick={() => handleTabChange("register")}
                 className={`flex-1 py-2 text-[13px] font-medium rounded-md transition cursor-pointer ${
-                  tab === "register" ? "bg-[#245B45] text-white" : "text-[#58605B]"
+                  tab === "register" ? "bg-[#245B45] text-[#F5F2EB]" : "text-[#3F4742]"
                 }`}
               >
                 Create account
@@ -404,14 +404,14 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
             </div>
 
             {error && isLoginTab && (
-              <div className="mt-4 flex items-start gap-2.5 p-3 rounded-xl bg-[#FFDAD6]/60 border border-[#BA1A1A]/30 text-[#410002] text-[13px]">
+              <div className="mt-4 flex items-start gap-2.5 p-3 rounded-xl bg-[#FCE2DF]/60 border border-[#BA1A1A]/30 text-[#520808] text-[13px]">
                 <AlertCircle className="w-4 h-4 text-[#BA1A1A] shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
 
             {successMsg && isLoginTab && (
-              <div className="mt-4 flex items-center gap-2.5 p-3 rounded-xl bg-[#E4F5E4] border border-[#245B45]/25 text-[#002115] text-[13px] font-medium">
+              <div className="mt-4 flex items-center gap-2.5 p-3 rounded-xl bg-[#E2F0E4] border border-[#245B45]/25 text-[#0B2B1D] text-[13px] font-medium">
                 <CheckCircle2 className="w-4 h-4 text-[#245B45] shrink-0" />
                 <span>{successMsg}</span>
               </div>
@@ -422,7 +422,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
                 type="button"
                 disabled={isGoogleLoading || isLoading}
                 onClick={handleGoogleSignIn}
-                className="w-full h-11 px-4 bg-white hover:bg-[#F2F1ED] border border-[#E8E6DF] rounded-lg text-[14px] font-medium text-[#202722] transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
+                className="w-full h-11 px-4 bg-[#FAF8F4] hover:bg-[#ECE8DE] border border-[#DDD7CB] rounded-lg text-[14px] font-medium text-[#1E2420] transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
               >
                 {isGoogleLoading ? (
                   <>
@@ -438,15 +438,15 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
               </button>
 
               <div className="flex items-center gap-3 my-4">
-                <div className="flex-1 border-t border-[#E8E6DF]" />
-                <span className="text-[12px] text-[#747B75]">or</span>
-                <div className="flex-1 border-t border-[#E8E6DF]" />
+                <div className="flex-1 border-t border-[#DDD7CB]" />
+                <span className="text-[12px] text-[#545D57]">or</span>
+                <div className="flex-1 border-t border-[#DDD7CB]" />
               </div>
             </div>
 
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="block text-[13px] font-medium text-[#202722] mb-1.5">
+                <label className="block text-[13px] font-medium text-[#1E2420] mb-1.5">
                   Email
                 </label>
                 <input
@@ -462,7 +462,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-[13px] font-medium text-[#202722]">
+                  <label className="block text-[13px] font-medium text-[#1E2420]">
                     Password
                   </label>
                   <button
@@ -487,11 +487,11 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
               <button
                 type="submit"
                 disabled={isLoading || isGoogleLoading}
-                className="w-full h-11 px-4 mt-1 bg-[#245B45] hover:bg-[#202722] text-white font-medium text-[14px] rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                className="w-full h-11 px-4 mt-1 bg-[#245B45] hover:bg-[#1E2420] text-[#F5F2EB] font-medium text-[14px] rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 {isLoading ? (
                   <>
-                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <span className="w-4 h-4 border-2 border-[#F5F2EB]/30 border-t-[#F5F2EB] rounded-full animate-spin" />
                     <span>Signing in...</span>
                   </>
                 ) : (
@@ -501,8 +501,8 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
             </form>
           </div>
 
-          <div className="pt-4 mt-5 border-t border-[#E8E6DF]">
-            <p className="text-[12px] text-[#747B75] mb-2">Quick demo login</p>
+          <div className="pt-4 mt-5 border-t border-[#DDD7CB]">
+            <p className="text-[12px] text-[#545D57] mb-2">Quick demo login</p>
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
@@ -511,7 +511,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
                   setEmail("admin@campus.edu");
                   setPassword("AdminSecure2026!");
                 }}
-                className="h-9 px-3 rounded-lg bg-[#F7F6F2] hover:bg-[#F2F1ED] border border-[#E8E6DF] text-[13px] font-medium text-[#202722] transition cursor-pointer"
+                className="h-9 px-3 rounded-lg bg-[#F3F0EA] hover:bg-[#ECE8DE] border border-[#DDD7CB] text-[13px] font-medium text-[#1E2420] transition cursor-pointer"
               >
                 Admin
               </button>
@@ -522,7 +522,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
                   setEmail("tanvir.syl@gmail.com");
                   setPassword("Student2026!");
                 }}
-                className="h-9 px-3 rounded-lg bg-[#F7F6F2] hover:bg-[#F2F1ED] border border-[#E8E6DF] text-[13px] font-medium text-[#202722] transition cursor-pointer"
+                className="h-9 px-3 rounded-lg bg-[#F3F0EA] hover:bg-[#ECE8DE] border border-[#DDD7CB] text-[13px] font-medium text-[#1E2420] transition cursor-pointer"
               >
                 Member
               </button>
@@ -532,24 +532,24 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
 
         {/* RIGHT PANE: Create Account */}
         <div
-          className={`w-full md:w-1/2 md:max-h-[92vh] md:overflow-y-auto px-7 py-8 sm:px-10 sm:py-8 flex flex-col justify-between bg-white transition-opacity duration-200 ${
+          className={`w-full md:w-1/2 md:max-h-[92vh] md:overflow-y-auto px-7 py-8 sm:px-10 sm:py-8 flex flex-col justify-between bg-[#FAF8F4] transition-opacity duration-200 ${
             isLoginTab ? "md:opacity-0 md:pointer-events-none md:invisible" : "opacity-100 visible"
           } ${!isLoginTab ? "block" : "hidden md:flex"}`}
         >
           <div key={!isLoginTab ? "reg-active" : "reg-idle"} className="auth-form-up">
-            <h3 className="font-headline text-[26px] leading-tight font-semibold text-[#202722] tracking-tight pr-8">
+            <h3 className="font-headline text-[26px] leading-tight font-semibold text-[#1E2420] tracking-tight pr-8">
               Create Your Account
             </h3>
-            <p className="text-[14px] text-[#58605B] mt-1">
+            <p className="text-[14px] text-[#3F4742] mt-1">
               Join FindIt to post or claim items across Sylhet.
             </p>
 
-            <div className="flex md:hidden p-1 mt-5 bg-[#F2F1ED] rounded-lg border border-[#E8E6DF]">
+            <div className="flex md:hidden p-1 mt-5 bg-[#ECE8DE] rounded-lg border border-[#DDD7CB]">
               <button
                 type="button"
                 onClick={() => handleTabChange("login")}
                 className={`flex-1 py-2 text-[13px] font-medium rounded-md transition cursor-pointer ${
-                  tab === "login" ? "bg-[#245B45] text-white" : "text-[#58605B]"
+                  tab === "login" ? "bg-[#245B45] text-[#F5F2EB]" : "text-[#3F4742]"
                 }`}
               >
                 Sign in
@@ -558,7 +558,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
                 type="button"
                 onClick={() => handleTabChange("register")}
                 className={`flex-1 py-2 text-[13px] font-medium rounded-md transition cursor-pointer ${
-                  tab === "register" ? "bg-[#245B45] text-white" : "text-[#58605B]"
+                  tab === "register" ? "bg-[#245B45] text-[#F5F2EB]" : "text-[#3F4742]"
                 }`}
               >
                 Create account
@@ -566,14 +566,14 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
             </div>
 
             {error && !isLoginTab && (
-              <div className="mt-4 flex items-start gap-2.5 p-3 rounded-xl bg-[#FFDAD6]/60 border border-[#BA1A1A]/30 text-[#410002] text-[13px]">
+              <div className="mt-4 flex items-start gap-2.5 p-3 rounded-xl bg-[#FCE2DF]/60 border border-[#BA1A1A]/30 text-[#520808] text-[13px]">
                 <AlertCircle className="w-4 h-4 text-[#BA1A1A] shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
 
             {successMsg && !isLoginTab && (
-              <div className="mt-4 flex items-center gap-2.5 p-3 rounded-xl bg-[#E4F5E4] border border-[#245B45]/25 text-[#002115] text-[13px] font-medium">
+              <div className="mt-4 flex items-center gap-2.5 p-3 rounded-xl bg-[#E2F0E4] border border-[#245B45]/25 text-[#0B2B1D] text-[13px] font-medium">
                 <CheckCircle2 className="w-4 h-4 text-[#245B45] shrink-0" />
                 <span>{successMsg}</span>
               </div>
@@ -584,7 +584,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
                 type="button"
                 disabled={isGoogleLoading || isLoading}
                 onClick={handleGoogleSignIn}
-                className="w-full h-11 px-4 bg-white hover:bg-[#F2F1ED] border border-[#E8E6DF] rounded-lg text-[14px] font-medium text-[#202722] transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
+                className="w-full h-11 px-4 bg-[#FAF8F4] hover:bg-[#ECE8DE] border border-[#DDD7CB] rounded-lg text-[14px] font-medium text-[#1E2420] transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
               >
                 {isGoogleLoading ? (
                   <>
@@ -600,15 +600,15 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
               </button>
 
               <div className="flex items-center gap-3 my-3.5">
-                <div className="flex-1 border-t border-[#E8E6DF]" />
-                <span className="text-[12px] text-[#747B75]">or</span>
-                <div className="flex-1 border-t border-[#E8E6DF]" />
+                <div className="flex-1 border-t border-[#DDD7CB]" />
+                <span className="text-[12px] text-[#545D57]">or</span>
+                <div className="flex-1 border-t border-[#DDD7CB]" />
               </div>
             </div>
 
             <form onSubmit={handleRegister} className="space-y-3">
               <div>
-                <label className="block text-[13px] font-medium text-[#202722] mb-1">
+                <label className="block text-[13px] font-medium text-[#1E2420] mb-1">
                   Full name
                 </label>
                 <input
@@ -625,7 +625,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
               </div>
 
               <div>
-                <label className="block text-[13px] font-medium text-[#202722] mb-1">
+                <label className="block text-[13px] font-medium text-[#1E2420] mb-1">
                   Email
                 </label>
                 <input
@@ -641,7 +641,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-[13px] font-medium text-[#202722]">
+                  <label className="block text-[13px] font-medium text-[#1E2420]">
                     Password
                   </label>
                   <button
@@ -662,14 +662,14 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
                   placeholder="Create password"
                   className={INPUT_CLASS}
                 />
-                <p className="text-[11px] text-[#747B75] mt-1">At least 6 characters</p>
+                <p className="text-[11px] text-[#545D57] mt-1">At least 6 characters</p>
               </div>
 
               <div>
                 <button
                   type="button"
                   onClick={() => setShowOptionalFields(!showOptionalFields)}
-                  className="text-[12px] text-[#58605B] hover:text-[#245B45] flex items-center gap-1 cursor-pointer transition"
+                  className="text-[12px] text-[#3F4742] hover:text-[#245B45] flex items-center gap-1 cursor-pointer transition"
                 >
                   {showOptionalFields ? (
                     <ChevronUp className="w-3.5 h-3.5" />
@@ -687,7 +687,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="01711-000000"
-                      className="w-full h-10 px-3.5 bg-[#F7F6F2] border border-[#E8E6DF] rounded-lg text-[13px] text-[#202722] placeholder:text-[#747B75] focus:outline-none focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 transition-all"
+                      className="w-full h-10 px-3.5 bg-[#F3F0EA] border border-[#DDD7CB] rounded-lg text-[13px] text-[#1E2420] placeholder:text-[#545D57] focus:outline-none focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 transition-all"
                     />
                   </div>
                 )}
@@ -696,11 +696,11 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
               <button
                 type="submit"
                 disabled={isLoading || isGoogleLoading}
-                className="w-full h-11 px-4 mt-1 bg-[#245B45] hover:bg-[#202722] text-white font-medium text-[14px] rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                className="w-full h-11 px-4 mt-1 bg-[#245B45] hover:bg-[#1E2420] text-[#F5F2EB] font-medium text-[14px] rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 {isLoading ? (
                   <>
-                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <span className="w-4 h-4 border-2 border-[#F5F2EB]/30 border-t-[#F5F2EB] rounded-full animate-spin" />
                     <span>Creating account...</span>
                   </>
                 ) : (
@@ -710,7 +710,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
             </form>
           </div>
 
-          <p className="text-[12px] text-[#747B75] text-center pt-4 mt-3 md:hidden">
+          <p className="text-[12px] text-[#545D57] text-center pt-4 mt-3 md:hidden">
             Already have an account?{" "}
             <button
               type="button"
@@ -728,7 +728,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
             isLoginTab ? "translate-x-full" : "translate-x-0"
           }`}
         >
-          <div className="w-full h-full px-10 py-10 flex flex-col justify-between items-center text-center text-white relative overflow-hidden bg-[#245B45]">
+          <div className="w-full h-full px-10 py-10 flex flex-col justify-between items-center text-center text-[#F5F2EB] relative overflow-hidden bg-[#245B45]">
             <img
               src="/images/stitch-hero.png"
               alt=""
@@ -737,7 +737,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
             />
             <div className="absolute inset-0 bg-gradient-to-b from-[#245B45]/90 via-[#245B45]/80 to-[#183D2E]/95 pointer-events-none" />
 
-            <div className="relative z-10 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-[12px] font-medium text-white">
+            <div className="relative z-10 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FAF8F4]/15 border border-white/25 text-[12px] font-medium text-[#F5F2EB]">
               <span className="w-1.5 h-1.5 rounded-full bg-[#B89B63]" />
               <span>FindIt · Sylhet</span>
             </div>
@@ -746,19 +746,19 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
               <div className="space-y-2.5">
                 {isLoginTab ? (
                   <>
-                    <h4 className="font-headline text-[26px] leading-tight font-semibold text-white">
+                    <h4 className="font-headline text-[26px] leading-tight font-semibold text-[#F5F2EB]">
                       New to FindIt?
                     </h4>
-                    <p className="text-[14px] text-white/85 leading-relaxed">
+                    <p className="text-[14px] text-[#F0EDE4] leading-relaxed">
                       Post lost or found items and discover AI-verified matches across Sylhet.
                     </p>
                   </>
                 ) : (
                   <>
-                    <h4 className="font-headline text-[26px] leading-tight font-semibold text-white">
+                    <h4 className="font-headline text-[26px] leading-tight font-semibold text-[#F5F2EB]">
                       Have an account?
                     </h4>
-                    <p className="text-[14px] text-white/85 leading-relaxed">
+                    <p className="text-[14px] text-[#F0EDE4] leading-relaxed">
                       Sign in to track your posts, claims, and verified handovers.
                     </p>
                   </>
@@ -770,7 +770,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
                   <button
                     type="button"
                     onClick={() => handleTabChange("register")}
-                    className="w-full h-11 px-5 rounded-lg bg-white text-[#245B45] hover:bg-[#F7F6F2] font-medium text-[14px] transition cursor-pointer"
+                    className="w-full h-11 px-5 rounded-lg bg-[#FAF8F4] text-[#245B45] hover:bg-[#F3F0EA] font-medium text-[14px] transition cursor-pointer"
                   >
                     Create account
                   </button>
@@ -778,7 +778,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
                   <button
                     type="button"
                     onClick={() => handleTabChange("login")}
-                    className="w-full h-11 px-5 rounded-lg bg-white text-[#245B45] hover:bg-[#F7F6F2] font-medium text-[14px] transition cursor-pointer"
+                    className="w-full h-11 px-5 rounded-lg bg-[#FAF8F4] text-[#245B45] hover:bg-[#F3F0EA] font-medium text-[14px] transition cursor-pointer"
                   >
                     Sign in
                   </button>
@@ -786,7 +786,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
               </div>
             </div>
 
-            <div className="relative z-10 text-[12px] text-white/75">
+            <div className="relative z-10 text-[12px] text-[#E2DDD0]">
               Sylhet Community Lost &amp; Found Network
             </div>
           </div>

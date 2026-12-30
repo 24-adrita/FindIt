@@ -3,26 +3,57 @@ const User = require("../models/User");
 const TokenBlacklist = require("../models/TokenBlacklist");
 const { getJwtSecret } = require("../config/security");
 
+const AUTH_COOKIE_NAME = "findit_auth_token";
+
 /**
- * Middleware: Authenticates JWT token from Authorization header (Bearer <token>).
+ * Parses a specific cookie value from the raw Cookie header without requiring cookie-parser.
+ */
+function parseCookieValue(cookieHeader, name) {
+  if (!cookieHeader || typeof cookieHeader !== "string") return null;
+  const pairs = cookieHeader.split(";");
+  for (const pair of pairs) {
+    const idx = pair.indexOf("=");
+    if (idx === -1) continue;
+    const key = pair.slice(0, idx).trim();
+    if (key === name) {
+      const val = pair.slice(idx + 1).trim();
+      try {
+        return decodeURIComponent(val);
+      } catch {
+        return val;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Extracts the JWT from Authorization Bearer header or fallback HttpOnly cookie.
+ */
+function extractAuthToken(req) {
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    const bearer = authHeader.slice(7).trim();
+    if (bearer && bearer !== "null" && bearer !== "undefined") {
+      return bearer;
+    }
+  }
+  return parseCookieValue(req.headers.cookie, AUTH_COOKIE_NAME);
+}
+
+/**
+ * Middleware: Authenticates JWT token from Authorization header (Bearer <token>)
+ * or HttpOnly auth cookie.
  * Verifies token signature, expiration, checks blacklist (revocation),
  * and ensures user account still exists in MongoDB.
  */
 async function authenticateToken(req, res, next) {
   try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({
-        success: false,
-        message: "Authentication required. Please provide a valid Bearer token.",
-      });
-    }
-
-    const token = authHeader.split(" ")[1];
+    const token = extractAuthToken(req);
     if (!token) {
       return res.status(401).json({
         success: false,
-        message: "Authentication token is missing.",
+        message: "Authentication required. Please provide a valid Bearer token or session cookie.",
       });
     }
 
@@ -113,6 +144,8 @@ function requireRole(allowedRoles) {
 }
 
 module.exports = {
+  AUTH_COOKIE_NAME,
+  extractAuthToken,
   authenticateToken,
   requireRole,
 };

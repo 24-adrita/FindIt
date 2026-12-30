@@ -34,7 +34,7 @@ import ScrollReveal from "./ScrollReveal";
 const CampusMapView = dynamic(() => import("./CampusMapView"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-[480px] bg-[#F2F1ED] rounded-2xl flex items-center justify-center text-[#58605B] text-[14px] border border-[#E8E6DF]">
+    <div className="w-full h-[480px] bg-[#ECE8DE] rounded-2xl flex items-center justify-center text-[#3F4742] text-[14px] border border-[#DDD7CB]">
       Loading Sylhet Interactive Map...
     </div>
   ),
@@ -202,15 +202,15 @@ export default function RecentItemsList({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="flex flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="font-display text-[28px] leading-[34px] lg:text-[40px] lg:leading-[48px] font-semibold tracking-[-0.4px] text-[#202722]">
+              <h2 className="font-display text-[28px] leading-[34px] lg:text-[40px] lg:leading-[48px] font-semibold tracking-[-0.4px] text-[#1E2420]">
                 Recent <span className="italic text-[#245B45]">Sylhet Reports</span>
               </h2>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E4F5E4] text-[#002115] font-label text-[12px] font-medium tabular-nums">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E2F0E4] text-[#0B2B1D] font-label text-[12px] font-medium tabular-nums">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#245B45]" aria-hidden="true" />
                 <span>{isLive ? `Live · ${items.length} reports` : `${items.length} reports`}</span>
               </span>
             </div>
-            <p className="font-body text-[14px] leading-[22px] text-[#58605B]">
+            <p className="font-body text-[14px] leading-[22px] text-[#3F4742]">
               Browse recently found and lost belongings verified across Sylhet with AI matching.
             </p>
           </div>
@@ -220,7 +220,7 @@ export default function RecentItemsList({
             <div
               role="tablist"
               aria-label="Filter by item status"
-              className="inline-flex items-center p-1 rounded-lg bg-[#F2F1ED] border border-[#E8E6DF]"
+              className="inline-flex items-center p-1 rounded-lg bg-[#ECE8DE] border border-[#DDD7CB]"
             >
               <button
                 type="button"
@@ -229,8 +229,8 @@ export default function RecentItemsList({
                 onClick={() => setFilterType("all")}
                 className={`px-3.5 py-1.5 rounded-md font-label text-[12px] font-medium transition-colors duration-150 cursor-pointer tabular-nums ${
                   filterType === "all"
-                    ? "bg-white text-[#202722] shadow-xs"
-                    : "text-[#58605B] hover:text-[#202722]"
+                    ? "bg-[#FAF8F4] text-[#1E2420] shadow-xs"
+                    : "text-[#3F4742] hover:text-[#1E2420]"
                 }`}
               >
                 All ({items.length})
@@ -242,8 +242,8 @@ export default function RecentItemsList({
                 onClick={() => setFilterType("found")}
                 className={`px-3.5 py-1.5 rounded-md font-label text-[12px] font-medium transition-colors duration-150 cursor-pointer tabular-nums ${
                   filterType === "found"
-                    ? "bg-white text-[#245B45] shadow-xs"
-                    : "text-[#58605B] hover:text-[#202722]"
+                    ? "bg-[#FAF8F4] text-[#245B45] shadow-xs"
+                    : "text-[#3F4742] hover:text-[#1E2420]"
                 }`}
               >
                 Found ({foundCount})
@@ -255,8 +255,8 @@ export default function RecentItemsList({
                 onClick={() => setFilterType("lost")}
                 className={`px-3.5 py-1.5 rounded-md font-label text-[12px] font-medium transition-colors duration-150 cursor-pointer tabular-nums ${
                   filterType === "lost"
-                    ? "bg-white text-[#996B1D] shadow-xs"
-                    : "text-[#58605B] hover:text-[#202722]"
+                    ? "bg-[#FAF8F4] text-[#996B1D] shadow-xs"
+                    : "text-[#3F4742] hover:text-[#1E2420]"
                 }`}
               >
                 Lost ({lostCount})
@@ -264,15 +264,15 @@ export default function RecentItemsList({
             </div>
 
             {/* Grid / Map Toggle */}
-            <div className="inline-flex items-center p-1 rounded-lg bg-[#F2F1ED] border border-[#E8E6DF]">
+            <div className="inline-flex items-center p-1 rounded-lg bg-[#ECE8DE] border border-[#DDD7CB]">
               <button
                 type="button"
                 onClick={() => setViewMode("grid")}
                 aria-label="Grid view"
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-label text-[12px] font-medium transition-colors duration-150 cursor-pointer ${
                   viewMode === "grid"
-                    ? "bg-white text-[#202722] shadow-xs"
-                    : "text-[#58605B] hover:text-[#202722]"
+                    ? "bg-[#FAF8F4] text-[#1E2420] shadow-xs"
+                    : "text-[#3F4742] hover:text-[#1E2420]"
                 }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
@@ -284,8 +284,8 @@ export default function RecentItemsList({
                 aria-label="Map view"
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-label text-[12px] font-medium transition-colors duration-150 cursor-pointer ${
                   viewMode === "map"
-                    ? "bg-white text-[#202722] shadow-xs"
-                    : "text-[#58605B] hover:text-[#202722]"
+                    ? "bg-[#FAF8F4] text-[#1E2420] shadow-xs"
+                    : "text-[#3F4742] hover:text-[#1E2420]"
                 }`}
               >
                 <MapIcon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -298,10 +298,10 @@ export default function RecentItemsList({
 
       {/* 2. Search & Category Filter Bar */}
       <ScrollReveal delayMs={60}>
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white border border-[#E8E6DF] rounded-2xl p-4 shadow-[0_2px_8px_rgba(32,39,34,0.03)]">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-[#ECE8DE] border border-[#DDD7CB] rounded-2xl p-4 shadow-[0_2px_8px_rgba(30,36,32,0.03)]">
           <div className="relative w-full lg:w-72 lg:min-w-[280px] shrink-0">
             <Search
-              className="w-4 h-4 text-[#58605B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#3F4742] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -310,14 +310,14 @@ export default function RecentItemsList({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search item, brand, or zone..."
               aria-label="Search lost and found items"
-              className="w-full pl-10 pr-8 py-2 rounded-lg bg-[#F7F6F2] border border-[#E8E6DF] text-[#202722] font-body text-[14px] placeholder:text-[#747B75] focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 focus:outline-none transition"
+              className="w-full pl-10 pr-8 py-2 rounded-lg bg-[#FAF8F4] border border-[#DDD7CB] text-[#1E2420] font-body text-[14px] placeholder:text-[#636C66] placeholder:opacity-100 focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 focus:outline-none transition"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#747B75] hover:text-[#202722] cursor-pointer p-0.5"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#545D57] hover:text-[#1E2420] cursor-pointer p-0.5"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -339,14 +339,14 @@ export default function RecentItemsList({
                   onClick={() => setSelectedCategory(pill.id)}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label text-[12px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap ${
                     isSelected
-                      ? "bg-[#245B45] text-white"
-                      : "bg-[#F2F1ED] text-[#58605B] border border-[#E8E6DF] hover:text-[#202722]"
+                      ? "bg-[#245B45] text-[#F5F2EB]"
+                      : "bg-[#FAF8F4] text-[#3F4742] border border-[#DDD7CB] hover:bg-[#E3DDD0] hover:text-[#1E2420]"
                   }`}
                 >
                   <span>{pill.label}</span>
                   <span
                     className={`text-[11px] tabular-nums ${
-                      isSelected ? "text-white/80" : "text-[#747B75]"
+                      isSelected ? "text-[#E6E1D6]" : "text-[#545D57]"
                     }`}
                   >
                     {count}
@@ -360,7 +360,7 @@ export default function RecentItemsList({
 
       {/* Backend fallback notice */}
       {error && (
-        <div className="p-3.5 rounded-xl bg-white border border-[#E8E6DF] text-[#58605B] text-[13px] flex items-center justify-between gap-3">
+        <div className="p-3.5 rounded-xl bg-[#FAF8F4] border border-[#DDD7CB] text-[#3F4742] text-[13px] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-[#996B1D] shrink-0" />
             <span>Displaying local preview data. Live backend is currently unreachable.</span>
@@ -369,7 +369,7 @@ export default function RecentItemsList({
             <button
               type="button"
               onClick={onRefresh}
-              className="px-3 py-1 bg-[#F2F1ED] hover:bg-[#E8E6DF] text-[#202722] border border-[#E8E6DF] rounded-lg font-medium text-[12px] transition cursor-pointer"
+              className="px-3 py-1 bg-[#ECE8DE] hover:bg-[#DDD7CB] text-[#1E2420] border border-[#DDD7CB] rounded-lg font-medium text-[12px] transition cursor-pointer"
             >
               Retry
             </button>
@@ -387,14 +387,14 @@ export default function RecentItemsList({
           />
         </div>
       ) : filteredItems.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl border border-[#E8E6DF] bg-white shadow-xs">
-          <div className="w-12 h-12 rounded-2xl bg-[#F2F1ED] border border-[#E8E6DF] flex items-center justify-center mx-auto mb-3 text-[#245B45]">
+        <div className="p-12 text-center rounded-2xl border border-[#DDD7CB] bg-[#FAF8F4] shadow-xs">
+          <div className="w-12 h-12 rounded-2xl bg-[#ECE8DE] border border-[#DDD7CB] flex items-center justify-center mx-auto mb-3 text-[#245B45]">
             <HelpCircle className="w-6 h-6" />
           </div>
-          <h4 className="font-headline text-[20px] font-semibold text-[#202722]">
+          <h4 className="font-headline text-[20px] font-semibold text-[#1E2420]">
             No matching reports found
           </h4>
-          <p className="font-body text-[14px] text-[#58605B] mt-1 max-w-sm mx-auto">
+          <p className="font-body text-[14px] text-[#3F4742] mt-1 max-w-sm mx-auto">
             Try adjusting your search query, selecting another category, or resetting filters.
           </p>
           <div className="mt-5">
@@ -405,7 +405,7 @@ export default function RecentItemsList({
                 setSelectedCategory("all");
                 setFilterType("all");
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#F2F1ED] hover:bg-[#E8E6DF] text-[#202722] font-label text-[13px] font-medium border border-[#E8E6DF] transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#ECE8DE] hover:bg-[#DDD7CB] text-[#1E2420] font-label text-[13px] font-medium border border-[#DDD7CB] transition cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5 text-[#245B45]" />
               <span>Reset All Filters</span>
@@ -457,7 +457,7 @@ export default function RecentItemsList({
                   className="editorial-card group h-full rounded-2xl overflow-hidden flex flex-col justify-between cursor-pointer"
                 >
                   <div>
-                    <div className="relative aspect-[4/3] w-full bg-[#F2F1ED] overflow-hidden">
+                    <div className="relative aspect-[4/3] w-full bg-[#ECE8DE] overflow-hidden">
                       <SafeItemImage
                         src={imageUrl}
                         alt={item.title}
@@ -465,11 +465,11 @@ export default function RecentItemsList({
                         containerClassName="w-full h-full"
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                         fallback={
-                          <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-[#F2F1ED]">
-                            <div className="p-3 rounded-xl bg-white border border-[#E8E6DF] shadow-xs">
+                          <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-[#ECE8DE]">
+                            <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#DDD7CB] shadow-xs">
                               {categoryMeta.icon}
                             </div>
-                            <span className="text-[11px] font-medium text-[#747B75] uppercase tracking-wider">
+                            <span className="text-[11px] font-medium text-[#545D57] uppercase tracking-wider">
                               Verified Report
                             </span>
                           </div>
@@ -481,8 +481,8 @@ export default function RecentItemsList({
                         role="status"
                         className={`absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label text-[12px] leading-[14px] font-medium shadow-xs ${
                           isLost
-                            ? "bg-[#FFEFD6] text-[#261900]"
-                            : "bg-[#E4F5E4] text-[#002115]"
+                            ? "bg-[#F9EBD2] text-[#3B2804]"
+                            : "bg-[#E2F0E4] text-[#0B2B1D]"
                         }`}
                       >
                         <span
@@ -500,25 +500,25 @@ export default function RecentItemsList({
                         <span className="font-label text-[12px] leading-[14px] font-medium text-[#245B45] uppercase tracking-wider">
                           {metaLine}
                         </span>
-                        <h3 className="font-headline text-[22px] leading-[28px] font-semibold text-[#202722] line-clamp-1 group-hover:text-[#245B45] transition-colors">
+                        <h3 className="font-headline text-[22px] leading-[28px] font-semibold text-[#1E2420] line-clamp-1 group-hover:text-[#245B45] transition-colors">
                           {item.title}
                         </h3>
                       </header>
 
-                      <div className="flex flex-col gap-1 text-[#58605B] pt-1">
+                      <div className="flex flex-col gap-1 text-[#3F4742] pt-1">
                         <div className="flex items-center gap-1.5 font-body text-[12px] leading-[18px]">
                           <MapPin className="w-3.5 h-3.5 text-[#245B45] shrink-0" aria-hidden="true" />
                           <span className="truncate">{zoneName}</span>
                         </div>
                         <div className="flex items-center gap-1.5 font-body text-[12px] leading-[18px] tabular-nums">
-                          <Calendar className="w-3.5 h-3.5 text-[#747B75] shrink-0" aria-hidden="true" />
+                          <Calendar className="w-3.5 h-3.5 text-[#545D57] shrink-0" aria-hidden="true" />
                           <span>{dateLabel}</span>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  <footer className="px-6 pb-5 pt-3 border-t border-[#E8E6DF] flex items-center justify-between gap-2">
+                  <footer className="px-6 pb-5 pt-3 border-t border-[#DDD7CB] flex items-center justify-between gap-2">
                     {isLost ? (
                       <button
                         type="button"
@@ -526,13 +526,13 @@ export default function RecentItemsList({
                           e.stopPropagation();
                           onFindMatches?.(item);
                         }}
-                        className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#245B45] text-white font-label text-[13px] font-medium hover:bg-[#202722] transition-colors duration-150 cursor-pointer"
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#245B45] text-[#F5F2EB] font-label text-[13px] font-medium hover:bg-[#1E2420] transition-colors duration-150 cursor-pointer"
                       >
                         <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>View AI Matches</span>
                       </button>
                     ) : item.status === "claimed" ? (
-                      <div className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#F2F1ED] text-[#58605B] border border-[#E8E6DF] font-label text-[13px] font-medium">
+                      <div className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#ECE8DE] text-[#3F4742] border border-[#DDD7CB] font-label text-[13px] font-medium">
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#245B45]" aria-hidden="true" />
                         <span>Claimed &amp; Resolved</span>
                       </div>
@@ -543,7 +543,7 @@ export default function RecentItemsList({
                           e.stopPropagation();
                           onClaimItem?.(item);
                         }}
-                        className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#245B45] text-white font-label text-[13px] font-medium hover:bg-[#202722] transition-colors duration-150 cursor-pointer"
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#245B45] text-[#F5F2EB] font-label text-[13px] font-medium hover:bg-[#1E2420] transition-colors duration-150 cursor-pointer"
                       >
                         <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Claim Item</span>
@@ -557,16 +557,16 @@ export default function RecentItemsList({
 
           {/* Pagination Controls */}
           {filteredItems.length > DEFAULT_PAGE_SIZE && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-[#E8E6DF]">
-              <div className="text-[13px] text-[#58605B] font-medium tabular-nums">
-                Showing <strong className="text-[#202722]">{displayedItems.length}</strong> of{" "}
-                <strong className="text-[#202722]">{filteredItems.length}</strong> reports
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-[#DDD7CB]">
+              <div className="text-[13px] text-[#3F4742] font-medium tabular-nums">
+                Showing <strong className="text-[#1E2420]">{displayedItems.length}</strong> of{" "}
+                <strong className="text-[#1E2420]">{filteredItems.length}</strong> reports
               </div>
 
               <div className="flex items-center gap-2.5">
                 <Link
                   href="/explore"
-                  className="px-4 py-2 rounded-lg bg-white hover:bg-[#F2F1ED] text-[#202722] border border-[#E8E6DF] font-label text-[13px] font-medium transition inline-flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-lg bg-[#FAF8F4] hover:bg-[#ECE8DE] text-[#1E2420] border border-[#DDD7CB] font-label text-[13px] font-medium transition inline-flex items-center gap-1.5"
                 >
                   <span>Full Explorer</span>
                   <ArrowRight className="w-3.5 h-3.5 text-[#245B45]" />
@@ -576,7 +576,7 @@ export default function RecentItemsList({
                   <button
                     type="button"
                     onClick={() => setVisibleCount((prev) => Math.min(prev + 6, filteredItems.length))}
-                    className="px-5 py-2 rounded-lg bg-[#245B45] hover:bg-[#202722] text-white font-label text-[13px] font-medium transition cursor-pointer"
+                    className="px-5 py-2 rounded-lg bg-[#245B45] hover:bg-[#1E2420] text-[#F5F2EB] font-label text-[13px] font-medium transition cursor-pointer"
                   >
                     Load More
                   </button>
@@ -589,7 +589,7 @@ export default function RecentItemsList({
                       setVisibleCount(DEFAULT_PAGE_SIZE);
                       document.getElementById("recent-items")?.scrollIntoView({ behavior: "smooth" });
                     }}
-                    className="px-3.5 py-2 rounded-lg border border-[#E8E6DF] bg-white hover:bg-[#F2F1ED] text-[#58605B] hover:text-[#202722] font-label text-[13px] font-medium transition cursor-pointer"
+                    className="px-3.5 py-2 rounded-lg border border-[#DDD7CB] bg-[#FAF8F4] hover:bg-[#ECE8DE] text-[#3F4742] hover:text-[#1E2420] font-label text-[13px] font-medium transition cursor-pointer"
                   >
                     Show Less
                   </button>

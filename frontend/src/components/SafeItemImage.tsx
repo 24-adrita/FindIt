@@ -52,7 +52,7 @@ export default function SafeItemImage({
   return (
     <div className={`${containerClassName} relative overflow-hidden`}>
       {!isLoaded && (
-        <div className="absolute inset-0 bg-[#F2F1ED] animate-pulse pointer-events-none" />
+        <div className="absolute inset-0 bg-[#ECE8DE] animate-pulse pointer-events-none" />
       )}
       <img
         ref={imgRef}

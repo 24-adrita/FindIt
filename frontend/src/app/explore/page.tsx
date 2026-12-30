@@ -170,7 +170,7 @@ export default function ExplorePage() {
     selectedLocation !== "all";
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F6F2] text-[#202722] selection:bg-[#E4F5E4] selection:text-[#002115]">
+    <div className="min-h-screen flex flex-col bg-[#F3F0EA] text-[#1E2420] selection:bg-[#E2F0E4] selection:text-[#0B2B1D]">
       <Navbar
         onOpenWeights={() => setIsWeightsOpen(true)}
         onOpenAuth={(tab) => {
@@ -181,10 +181,10 @@ export default function ExplorePage() {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-6 lg:px-12 py-8 lg:py-12 flex flex-col gap-8 page-enter">
         {/* Page Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E8E6DF]">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#DDD7CB]">
           <div className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-2 font-label text-[12px] text-[#58605B] uppercase tracking-wider">
-              <Link href="/" className="hover:text-[#202722] transition-colors">
+            <div className="flex items-center gap-2 font-label text-[12px] text-[#3F4742] uppercase tracking-wider">
+              <Link href="/" className="hover:text-[#1E2420] transition-colors">
                 Home
               </Link>
               <span>/</span>
@@ -192,22 +192,22 @@ export default function ExplorePage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="font-display text-[28px] leading-[34px] lg:text-[40px] lg:leading-[48px] font-semibold tracking-[-0.4px] text-[#202722]">
+              <h1 className="font-display text-[28px] leading-[34px] lg:text-[40px] lg:leading-[48px] font-semibold tracking-[-0.4px] text-[#1E2420]">
                 Sylhet <span className="italic text-[#245B45]">Lost &amp; Found</span> Explorer
               </h1>
-              <span className="px-3 py-1 rounded-full bg-[#E4F5E4] text-[#002115] font-label text-[12px] font-medium tabular-nums">
+              <span className="px-3 py-1 rounded-full bg-[#E2F0E4] text-[#0B2B1D] font-label text-[12px] font-medium tabular-nums">
                 {filteredItems.length} {filteredItems.length === 1 ? "Report" : "Reports"}
               </span>
             </div>
 
-            <p className="font-body text-[14px] leading-[22px] text-[#58605B]">
+            <p className="font-body text-[14px] leading-[22px] text-[#3F4742]">
               Search and filter verified lost and found belongings reported across Sylhet.
             </p>
           </div>
 
           <Link
             href="/map"
-            className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-white text-[#202722] border border-[#E8E6DF] font-label text-[13px] font-medium hover:bg-[#F2F1ED] transition-colors duration-150 shrink-0 self-start md:self-auto"
+            className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-[#FAF8F4] text-[#1E2420] border border-[#DDD7CB] font-label text-[13px] font-medium hover:bg-[#ECE8DE] transition-colors duration-150 shrink-0 self-start md:self-auto"
           >
             <MapIcon className="w-4 h-4 text-[#245B45]" aria-hidden="true" />
             <span>Switch to Map View</span>
@@ -217,9 +217,9 @@ export default function ExplorePage() {
         {/* Structured Sidebar + Catalog Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Filter Sidebar */}
-          <aside className="lg:col-span-3 bg-white border border-[#E8E6DF] rounded-2xl p-6 flex flex-col gap-5 shadow-xs lg:sticky lg:top-24">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6DF]">
-              <span className="font-label text-[12px] uppercase tracking-wider text-[#58605B] font-medium flex items-center gap-1.5">
+          <aside className="lg:col-span-3 bg-[#ECE8DE] border border-[#DDD7CB] rounded-2xl p-6 flex flex-col gap-5 shadow-xs lg:sticky lg:top-24">
+            <div className="flex items-center justify-between pb-3 border-b border-[#DDD7CB]">
+              <span className="font-label text-[12px] uppercase tracking-wider text-[#1E2420] font-semibold flex items-center gap-1.5">
                 <SlidersHorizontal className="w-3.5 h-3.5 text-[#245B45]" aria-hidden="true" />
                 Filters
               </span>
@@ -236,12 +236,12 @@ export default function ExplorePage() {
 
             {/* Keyword Search */}
             <label className="flex flex-col gap-1.5">
-              <span className="font-label text-[13px] font-medium text-[#202722]">
+              <span className="font-label text-[13px] font-medium text-[#1E2420]">
                 Keyword Search
               </span>
               <div className="relative flex items-center">
                 <Search
-                  className="w-4 h-4 text-[#58605B] absolute left-3 pointer-events-none"
+                  className="w-4 h-4 text-[#3F4742] absolute left-3 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -249,17 +249,17 @@ export default function ExplorePage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Title, brand, spot..."
-                  className="w-full pl-9 pr-3 py-2 rounded-lg bg-[#F7F6F2] border border-[#E8E6DF] text-[#202722] font-body text-[13px] placeholder:text-[#747B75] focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 focus:outline-none transition"
+                  className="w-full pl-9 pr-3 py-2 rounded-lg bg-[#FAF8F4] border border-[#DDD7CB] text-[#1E2420] font-body text-[13px] placeholder:text-[#636C66] placeholder:opacity-100 focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 focus:outline-none transition"
                 />
               </div>
             </label>
 
             {/* Report Type */}
             <div className="flex flex-col gap-2">
-              <span className="font-label text-[13px] font-medium text-[#202722]">
+              <span className="font-label text-[13px] font-medium text-[#1E2420]">
                 Report Type
               </span>
-              <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#F2F1ED] border border-[#E8E6DF]">
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#F3F0EA] border border-[#DDD7CB]">
                 {(["all", "lost", "found"] as const).map((t) => (
                   <button
                     key={t}
@@ -267,8 +267,8 @@ export default function ExplorePage() {
                     onClick={() => setReportType(t)}
                     className={`py-1.5 rounded-md font-label text-[12px] font-medium capitalize transition-colors cursor-pointer ${
                       reportType === t
-                        ? "bg-white text-[#202722] shadow-xs"
-                        : "text-[#58605B] hover:text-[#202722]"
+                        ? "bg-[#FAF8F4] text-[#1E2420] shadow-xs"
+                        : "text-[#3F4742] hover:text-[#1E2420]"
                     }`}
                   >
                     {t}
@@ -279,7 +279,7 @@ export default function ExplorePage() {
 
             {/* Category List */}
             <div className="flex flex-col gap-1.5">
-              <span className="font-label text-[13px] font-medium text-[#202722] mb-0.5">
+              <span className="font-label text-[13px] font-medium text-[#1E2420] mb-0.5">
                 Category
               </span>
               <div className="flex flex-col gap-1 max-h-72 overflow-y-auto pr-0.5">
@@ -296,14 +296,14 @@ export default function ExplorePage() {
                       onClick={() => setSelectedCategory(cat.id)}
                       className={`flex items-center justify-between px-3 py-2 rounded-lg font-label text-[13px] font-medium transition-colors cursor-pointer ${
                         isSelected
-                          ? "bg-[#245B45] text-white"
-                          : "text-[#58605B] hover:bg-[#F2F1ED] hover:text-[#202722]"
+                          ? "bg-[#245B45] text-[#F5F2EB]"
+                          : "text-[#3F4742] hover:bg-[#FAF8F4] hover:text-[#1E2420]"
                       }`}
                     >
                       <span className="truncate">{cat.label}</span>
                       <span
                         className={`tabular-nums text-[12px] ${
-                          isSelected ? "text-white/85" : "text-[#747B75]"
+                          isSelected ? "text-[#F0EDE4]" : "text-[#545D57]"
                         }`}
                       >
                         {count}
@@ -316,13 +316,13 @@ export default function ExplorePage() {
 
             {/* Sylhet Location / Zone */}
             <label className="flex flex-col gap-1.5">
-              <span className="font-label text-[13px] font-medium text-[#202722]">
+              <span className="font-label text-[13px] font-medium text-[#1E2420]">
                 Sylhet Location / Zone
               </span>
               <select
                 value={selectedLocation}
                 onChange={(e) => setSelectedLocation(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[#F7F6F2] border border-[#E8E6DF] text-[#202722] font-body text-[13px] focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 focus:outline-none cursor-pointer"
+                className="w-full px-3 py-2 rounded-lg bg-[#FAF8F4] border border-[#DDD7CB] text-[#1E2420] font-body text-[13px] focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 focus:outline-none cursor-pointer"
               >
                 <option value="all">All Locations in Sylhet</option>
                 {CAMPUS_LOCATIONS.map((loc) => (
@@ -337,10 +337,10 @@ export default function ExplorePage() {
           {/* Main Catalog Content */}
           <div className="lg:col-span-9 flex flex-col gap-6">
             {/* Toolbar */}
-            <div className="bg-white border border-[#E8E6DF] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-              <p className="font-body text-[13px] text-[#58605B] tabular-nums">
+            <div className="bg-[#ECE8DE] border border-[#DDD7CB] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <p className="font-body text-[13px] text-[#3F4742] tabular-nums">
                 Showing{" "}
-                <strong className="text-[#202722]">
+                <strong className="text-[#1E2420]">
                   {filteredItems.length === 0
                     ? 0
                     : `${(currentPage - 1) * ITEMS_PER_PAGE + 1}–${Math.min(
@@ -348,24 +348,24 @@ export default function ExplorePage() {
                         filteredItems.length
                       )}`}
                 </strong>{" "}
-                of <strong className="text-[#202722]">{filteredItems.length}</strong> results
+                of <strong className="text-[#1E2420]">{filteredItems.length}</strong> results
               </p>
 
               <div className="flex flex-wrap items-center gap-2">
                 {hasActiveFilters ? (
                   <>
                     {reportType !== "all" && (
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#F2F1ED] border border-[#E8E6DF] font-label text-[11px] font-medium text-[#202722] capitalize">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#ECE8DE] border border-[#DDD7CB] font-label text-[11px] font-medium text-[#1E2420] capitalize">
                         {reportType}
                       </span>
                     )}
                     {selectedCategory !== "all" && (
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#F2F1ED] border border-[#E8E6DF] font-label text-[11px] font-medium text-[#202722] capitalize">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#ECE8DE] border border-[#DDD7CB] font-label text-[11px] font-medium text-[#1E2420] capitalize">
                         {selectedCategory.replace("_", " ")}
                       </span>
                     )}
                     {searchQuery && (
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#E4F5E4] text-[#002115] font-label text-[11px] font-medium">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#E2F0E4] text-[#0B2B1D] font-label text-[11px] font-medium">
                         &ldquo;{searchQuery}&rdquo;
                       </span>
                     )}
@@ -380,16 +380,16 @@ export default function ExplorePage() {
 
             {/* Empty State */}
             {filteredItems.length === 0 ? (
-              <div className="p-12 sm:p-16 text-center rounded-2xl bg-white border border-[#E8E6DF] shadow-xs space-y-4">
-                <div className="w-14 h-14 mx-auto rounded-2xl bg-[#F2F1ED] border border-[#E8E6DF] flex items-center justify-center text-[#245B45]">
+              <div className="p-12 sm:p-16 text-center rounded-2xl bg-[#FAF8F4] border border-[#DDD7CB] shadow-xs space-y-4">
+                <div className="w-14 h-14 mx-auto rounded-2xl bg-[#ECE8DE] border border-[#DDD7CB] flex items-center justify-center text-[#245B45]">
                   <Search className="w-6 h-6" />
                 </div>
 
                 <div className="space-y-1.5 max-w-md mx-auto">
-                  <h3 className="font-headline text-[22px] font-semibold text-[#202722]">
+                  <h3 className="font-headline text-[22px] font-semibold text-[#1E2420]">
                     No Matching Items in Sylhet
                   </h3>
-                  <p className="font-body text-[14px] text-[#58605B] leading-relaxed">
+                  <p className="font-body text-[14px] text-[#3F4742] leading-relaxed">
                     {searchQuery
                       ? `No active reports match "${searchQuery}". Try searching with different keywords, brands, or color descriptions.`
                       : "No reports found for the selected category and location filters. Try broadening your filter parameters."}
@@ -400,13 +400,13 @@ export default function ExplorePage() {
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="px-4 py-2 rounded-lg bg-[#F2F1ED] hover:bg-[#E8E6DF] text-[#202722] font-label text-[13px] font-medium border border-[#E8E6DF] transition cursor-pointer"
+                    className="px-4 py-2 rounded-lg bg-[#ECE8DE] hover:bg-[#DDD7CB] text-[#1E2420] font-label text-[13px] font-medium border border-[#DDD7CB] transition cursor-pointer"
                   >
                     Clear All Filters
                   </button>
                   <Link
                     href="/?report=lost"
-                    className="px-5 py-2 rounded-lg bg-[#245B45] hover:bg-[#202722] text-white font-label text-[13px] font-medium transition"
+                    className="px-5 py-2 rounded-lg bg-[#245B45] hover:bg-[#1E2420] text-[#F5F2EB] font-label text-[13px] font-medium transition"
                   >
                     Post a Lost Report
                   </Link>
@@ -445,7 +445,7 @@ export default function ExplorePage() {
                       className="editorial-card group h-full rounded-2xl overflow-hidden flex flex-col justify-between"
                     >
                       <div>
-                        <div className="relative aspect-[4/3] bg-[#F2F1ED] overflow-hidden">
+                        <div className="relative aspect-[4/3] bg-[#ECE8DE] overflow-hidden">
                           <SafeItemImage
                             src={imageUrl}
                             alt={item.title}
@@ -453,9 +453,9 @@ export default function ExplorePage() {
                             containerClassName="w-full h-full"
                             className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                             fallback={
-                              <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-[#F2F1ED]">
+                              <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-[#ECE8DE]">
                                 <Compass className="w-7 h-7 text-[#245B45]" />
-                                <span className="text-[11px] font-medium text-[#747B75] uppercase tracking-wider">
+                                <span className="text-[11px] font-medium text-[#545D57] uppercase tracking-wider">
                                   Verified Report
                                 </span>
                               </div>
@@ -465,8 +465,8 @@ export default function ExplorePage() {
                           <span
                             className={`absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label text-[12px] leading-[14px] font-medium shadow-xs ${
                               isLost
-                                ? "bg-[#FFEFD6] text-[#261900]"
-                                : "bg-[#E4F5E4] text-[#002115]"
+                                ? "bg-[#F9EBD2] text-[#3B2804]"
+                                : "bg-[#E2F0E4] text-[#0B2B1D]"
                             }`}
                           >
                             <span
@@ -482,15 +482,15 @@ export default function ExplorePage() {
                           <span className="font-label text-[12px] uppercase tracking-wider text-[#245B45] font-medium truncate">
                             {metaLine}
                           </span>
-                          <h2 className="font-headline text-[21px] leading-[28px] font-semibold text-[#202722] line-clamp-1 group-hover:text-[#245B45] transition-colors">
+                          <h2 className="font-headline text-[21px] leading-[28px] font-semibold text-[#1E2420] line-clamp-1 group-hover:text-[#245B45] transition-colors">
                             {item.title}
                           </h2>
-                          <div className="flex items-center justify-between gap-2 text-[12px] text-[#58605B] pt-1">
+                          <div className="flex items-center justify-between gap-2 text-[12px] text-[#3F4742] pt-1">
                             <span className="inline-flex items-center gap-1 truncate">
                               <MapPin className="w-3.5 h-3.5 text-[#245B45] shrink-0" />
                               <span className="truncate">{campusZone || "Sylhet"}</span>
                             </span>
-                            <span className="inline-flex items-center gap-1 shrink-0 tabular-nums text-[#747B75]">
+                            <span className="inline-flex items-center gap-1 shrink-0 tabular-nums text-[#545D57]">
                               <Calendar className="w-3 h-3" />
                               {formatReportDate(item.dateTime)}
                             </span>
@@ -498,18 +498,18 @@ export default function ExplorePage() {
                         </div>
                       </div>
 
-                      <footer className="px-6 pb-5 pt-3 border-t border-[#E8E6DF]">
+                      <footer className="px-6 pb-5 pt-3 border-t border-[#DDD7CB]">
                         {isLost ? (
                           <button
                             type="button"
                             onClick={() => setSelectedLostItem(item)}
-                            className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-[#245B45] text-white font-label text-[13px] font-medium hover:bg-[#202722] transition-colors duration-150 cursor-pointer"
+                            className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-[#245B45] text-[#F5F2EB] font-label text-[13px] font-medium hover:bg-[#1E2420] transition-colors duration-150 cursor-pointer"
                           >
                             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Check Matching Items</span>
                           </button>
                         ) : item.status === "claimed" ? (
-                          <div className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-[#F2F1ED] text-[#58605B] border border-[#E8E6DF] font-label text-[13px] font-medium">
+                          <div className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-[#ECE8DE] text-[#3F4742] border border-[#DDD7CB] font-label text-[13px] font-medium">
                             <CheckCircle2 className="w-3.5 h-3.5 text-[#245B45]" />
                             <span>Claimed &amp; Verified</span>
                           </div>
@@ -517,7 +517,7 @@ export default function ExplorePage() {
                           <button
                             type="button"
                             onClick={() => setClaimItem(item)}
-                            className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg border border-[#E8E6DF] bg-white text-[#245B45] font-label text-[13px] font-medium hover:bg-[#E4F5E4]/50 transition-colors duration-150 cursor-pointer"
+                            className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg border border-[#DDD7CB] bg-[#FAF8F4] text-[#245B45] font-label text-[13px] font-medium hover:bg-[#E2F0E4]/50 transition-colors duration-150 cursor-pointer"
                           >
                             <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Claim This Item</span>
@@ -532,12 +532,12 @@ export default function ExplorePage() {
 
             {/* Pagination Controls */}
             {totalPages > 1 && (
-              <div className="pt-6 border-t border-[#E8E6DF] flex items-center justify-between">
+              <div className="pt-6 border-t border-[#DDD7CB] flex items-center justify-between">
                 <button
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
                   disabled={currentPage === 1}
-                  className="px-4 py-2 rounded-lg bg-white border border-[#E8E6DF] text-[13px] font-medium text-[#202722] hover:bg-[#F2F1ED] transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-[#FAF8F4] border border-[#DDD7CB] text-[13px] font-medium text-[#1E2420] hover:bg-[#ECE8DE] transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
                   &larr; Previous
                 </button>
@@ -552,8 +552,8 @@ export default function ExplorePage() {
                         onClick={() => setCurrentPage(pageNum)}
                         className={`w-8 h-8 rounded-lg text-[13px] font-medium tabular-nums transition cursor-pointer ${
                           currentPage === pageNum
-                            ? "bg-[#245B45] text-white"
-                            : "bg-white text-[#58605B] hover:bg-[#F2F1ED] border border-[#E8E6DF]"
+                            ? "bg-[#245B45] text-[#F5F2EB]"
+                            : "bg-[#FAF8F4] text-[#3F4742] hover:bg-[#ECE8DE] border border-[#DDD7CB]"
                         }`}
                       >
                         {pageNum}
@@ -566,7 +566,7 @@ export default function ExplorePage() {
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
                   disabled={currentPage === totalPages}
-                  className="px-4 py-2 rounded-lg bg-white border border-[#E8E6DF] text-[13px] font-medium text-[#202722] hover:bg-[#F2F1ED] transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-[#FAF8F4] border border-[#DDD7CB] text-[13px] font-medium text-[#1E2420] hover:bg-[#ECE8DE] transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
                   Next &rarr;
                 </button>

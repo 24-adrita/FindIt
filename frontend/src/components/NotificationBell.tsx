@@ -21,7 +21,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 
 export default function NotificationBell() {
-  const { token } = useAuth();
+  const { user, token } = useAuth();
   const router = useRouter();
 
   const [isOpen, setIsOpen] = useState(false);
@@ -31,6 +31,7 @@ export default function NotificationBell() {
   const [isMarkingAll, setIsMarkingAll] = useState(false);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const sessionKey = `${user?._id || ""}|${token || ""}`;
 
   const playChime = useCallback(() => {
     try {
@@ -83,13 +84,12 @@ export default function NotificationBell() {
     [token, unreadCount, playChime]
   );
 
-  const [prevToken, setPrevToken] = useState(token);
-  if (token !== prevToken) {
-    setPrevToken(token);
-    if (!token) {
-      setNotifications([]);
-      setUnreadCount(0);
-    }
+  const [prevSessionKey, setPrevSessionKey] = useState(sessionKey);
+  if (sessionKey !== prevSessionKey) {
+    setPrevSessionKey(sessionKey);
+    setNotifications([]);
+    setUnreadCount(0);
+    setIsOpen(false);
   }
 
   useEffect(() => {
@@ -231,22 +231,22 @@ export default function NotificationBell() {
         onClick={handleToggle}
         aria-label="View notifications"
         aria-expanded={isOpen}
-        className="relative inline-flex items-center justify-center w-9 h-9 rounded-full text-[#58605B] bg-white border border-[#E8E6DF] hover:text-[#202722] hover:bg-[#F2F1ED] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245B45]"
+        className="relative inline-flex items-center justify-center w-9 h-9 rounded-full text-[#3F4742] bg-[#FAF8F4] border border-[#DDD7CB] hover:text-[#1E2420] hover:bg-[#ECE8DE] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245B45]"
       >
         <Bell className="w-4 h-4" aria-hidden="true" />
 
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-[#E4F5E4] text-[#002115] border border-[#E8E6DF] font-label text-[11px] font-medium tabular-nums">
+          <span className="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-[#E2F0E4] text-[#0B2B1D] border border-[#DDD7CB] font-label text-[11px] font-medium tabular-nums">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-[#E8E6DF] rounded-2xl shadow-lg overflow-hidden z-50 animate-scale-in">
-          <div className="px-4 py-3 bg-[#F7F6F2] border-b border-[#E8E6DF] flex items-center justify-between">
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-[#FAF8F4] border border-[#DDD7CB] rounded-2xl shadow-lg overflow-hidden z-50 animate-scale-in">
+          <div className="px-4 py-3 bg-[#F3F0EA] border-b border-[#DDD7CB] flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="font-title text-[14px] font-semibold text-[#202722]">
+              <span className="font-title text-[14px] font-semibold text-[#1E2420]">
                 Notifications
               </span>
               {unreadCount > 0 ? (
@@ -254,7 +254,7 @@ export default function NotificationBell() {
                   {unreadCount} new
                 </span>
               ) : (
-                <span className="font-label text-[12px] text-[#747B75]">All caught up</span>
+                <span className="font-label text-[12px] text-[#545D57]">All caught up</span>
               )}
             </div>
 
@@ -263,7 +263,7 @@ export default function NotificationBell() {
                 type="button"
                 onClick={handleMarkAllRead}
                 disabled={isMarkingAll}
-                className="text-[12px] font-medium text-[#245B45] hover:text-[#202722] transition flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                className="text-[12px] font-medium text-[#245B45] hover:text-[#1E2420] transition flex items-center gap-1 disabled:opacity-50 cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" />
                 <span>Mark all read</span>
@@ -271,19 +271,19 @@ export default function NotificationBell() {
             )}
           </div>
 
-          <div className="max-h-80 overflow-y-auto divide-y divide-[#E8E6DF]">
+          <div className="max-h-80 overflow-y-auto divide-y divide-[#DDD7CB]">
             {isLoading ? (
-              <div className="py-10 text-center text-[#58605B]">
+              <div className="py-10 text-center text-[#3F4742]">
                 <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-[#245B45]" />
                 <span className="text-[12px]">Checking updates...</span>
               </div>
             ) : notifications.length === 0 ? (
               <div className="py-10 px-4 text-center">
-                <div className="w-10 h-10 bg-[#F2F1ED] border border-[#E8E6DF] rounded-full flex items-center justify-center mx-auto mb-2.5 text-[#245B45]">
+                <div className="w-10 h-10 bg-[#ECE8DE] border border-[#DDD7CB] rounded-full flex items-center justify-center mx-auto mb-2.5 text-[#245B45]">
                   <Bell className="w-4 h-4" />
                 </div>
-                <p className="text-[13px] font-semibold text-[#202722]">No Alerts Yet</p>
-                <p className="text-[12px] text-[#58605B] mt-1 max-w-[220px] mx-auto leading-relaxed">
+                <p className="text-[13px] font-semibold text-[#1E2420]">No Alerts Yet</p>
+                <p className="text-[12px] text-[#3F4742] mt-1 max-w-[220px] mx-auto leading-relaxed">
                   When matching items are found or claim updates arrive, alerts appear here.
                 </p>
               </div>
@@ -295,25 +295,25 @@ export default function NotificationBell() {
                     key={notif._id}
                     type="button"
                     onClick={() => handleNotificationClick(notif)}
-                    className={`w-full text-left p-3.5 transition-colors flex items-start gap-3 hover:bg-[#F7F6F2] cursor-pointer ${
-                      isUnread ? "bg-[#E4F5E4]/25" : "bg-white"
+                    className={`w-full text-left p-3.5 transition-colors flex items-start gap-3 hover:bg-[#F3F0EA] cursor-pointer ${
+                      isUnread ? "bg-[#E2F0E4]/25" : "bg-[#FAF8F4]"
                     }`}
                   >
                     <div className="shrink-0 mt-0.5">
                       {notif.type === "match_alert" ? (
-                        <div className="w-8 h-8 rounded-full bg-[#E4F5E4] text-[#245B45] flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-full bg-[#E2F0E4] text-[#245B45] flex items-center justify-center">
                           <Sparkles className="w-4 h-4" />
                         </div>
                       ) : notif.type === "claim_approved" ? (
-                        <div className="w-8 h-8 rounded-full bg-[#E4F5E4] text-[#245B45] flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-full bg-[#E2F0E4] text-[#245B45] flex items-center justify-center">
                           <CheckCircle2 className="w-4 h-4" />
                         </div>
                       ) : notif.type === "claim_rejected" ? (
-                        <div className="w-8 h-8 rounded-full bg-[#FFDAD6] text-[#BA1A1A] flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-full bg-[#FCE2DF] text-[#BA1A1A] flex items-center justify-center">
                           <XCircle className="w-4 h-4" />
                         </div>
                       ) : (
-                        <div className="w-8 h-8 rounded-full bg-[#F2F1ED] text-[#58605B] flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-full bg-[#ECE8DE] text-[#3F4742] flex items-center justify-center">
                           <Info className="w-4 h-4" />
                         </div>
                       )}
@@ -323,23 +323,23 @@ export default function NotificationBell() {
                       <div className="flex items-center justify-between gap-1">
                         <h4
                           className={`text-[13px] truncate ${
-                            isUnread ? "font-semibold text-[#202722]" : "font-medium text-[#58605B]"
+                            isUnread ? "font-semibold text-[#1E2420]" : "font-medium text-[#3F4742]"
                           }`}
                         >
                           {notif.title}
                         </h4>
-                        <span className="text-[11px] text-[#747B75] shrink-0 tabular-nums">
+                        <span className="text-[11px] text-[#545D57] shrink-0 tabular-nums">
                           {formatRelativeTime(notif.createdAt)}
                         </span>
                       </div>
 
-                      <p className="text-[12px] text-[#58605B] line-clamp-2 mt-0.5 leading-snug">
+                      <p className="text-[12px] text-[#3F4742] line-clamp-2 mt-0.5 leading-snug">
                         {notif.message}
                       </p>
 
                       {notif.matchScore ? (
                         <div className="mt-1.5">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#E4F5E4] text-[#002115] tabular-nums">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#E2F0E4] text-[#0B2B1D] tabular-nums">
                             <Sparkles className="w-3 h-3" />
                             {notif.matchScore}% Match
                           </span>
@@ -356,14 +356,14 @@ export default function NotificationBell() {
             )}
           </div>
 
-          <div className="p-2.5 bg-[#F7F6F2] border-t border-[#E8E6DF] text-center">
+          <div className="p-2.5 bg-[#F3F0EA] border-t border-[#DDD7CB] text-center">
             <button
               type="button"
               onClick={() => {
                 setIsOpen(false);
                 router.push("/explore");
               }}
-              className="text-[12px] font-medium text-[#245B45] hover:text-[#202722] transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="text-[12px] font-medium text-[#245B45] hover:text-[#1E2420] transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <span>Explore All Live Items in Sylhet</span>
               <ExternalLink className="w-3 h-3" />

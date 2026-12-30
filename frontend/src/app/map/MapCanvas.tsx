@@ -120,7 +120,7 @@ export default function MapCanvas({
 
         zoneCircle.bindTooltip(
           `<div style="font-family: inherit; font-size: 11px;">
-             <b style="color: #202722;">${loc.name.split(" (")[0]}</b><br/>
+             <b style="color: #1E2420;">${loc.name.split(" (")[0]}</b><br/>
              <span style="font-size: 10px; color: #245B45;">${loc.zone} · Click to filter</span>
            </div>`,
           {
@@ -253,7 +253,7 @@ export default function MapCanvas({
               position: absolute;
               top: -6px;
               right: -6px;
-              background: #FFFFFF;
+              background: #FAF8F4;
               color: #245B45;
               border: 1.5px solid #245B45;
               font-size: 9px;
@@ -282,14 +282,14 @@ export default function MapCanvas({
               align-items: center;
               justify-content: center;
               box-shadow: 0 4px 12px rgba(32, 39, 34, 0.25);
-              border: 2.5px solid #FFFFFF;
+              border: 2.5px solid #FAF8F4;
             ">
               <span style="
                 display: block;
                 width: 9px;
                 height: 9px;
                 border-radius: 50%;
-                background: #FFFFFF;
+                background: #FAF8F4;
                 transform: rotate(45deg);
               "></span>
             </div>
@@ -308,7 +308,7 @@ export default function MapCanvas({
       const imageUrl = resolveImageUrl(rawUrl);
 
       const imageHtml = imageUrl
-        ? `<div style="width: 100%; height: 110px; overflow: hidden; border-radius: 10px; margin-bottom: 8px; background: #F2F1ED; border: 1px solid #E8E6DF;">
+        ? `<div style="width: 100%; height: 110px; overflow: hidden; border-radius: 10px; margin-bottom: 8px; background: #ECE8DE; border: 1px solid #DDD7CB;">
              <img src="${imageUrl}" alt="${item.title}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'" />
            </div>`
         : "";
@@ -317,33 +317,33 @@ export default function MapCanvas({
         ? `<button class="btn-map-matches" data-item-id="${item._id || item.id}" style="
              display: flex; align-items: center; justify-content: center;
              width: 100%; padding: 8px 12px; margin-top: 8px; border-radius: 8px;
-             background: #245B45; color: #FFFFFF; border: none;
+             background: #245B45; color: #FAF8F4; border: none;
              font-weight: 600; font-size: 12px; cursor: pointer;
            ">View Matches</button>`
         : `<button class="btn-map-claim" data-item-id="${item._id || item.id}" style="
              display: flex; align-items: center; justify-content: center;
              width: 100%; padding: 8px 12px; margin-top: 8px; border-radius: 8px;
-             background: #245B45; color: #FFFFFF; border: none;
+             background: #245B45; color: #FAF8F4; border: none;
              font-weight: 600; font-size: 12px; cursor: pointer;
            ">Claim Item</button>`;
 
       const popupContent = `
-        <div style="font-family: inherit; min-width: 195px; max-width: 235px; background: #FFFFFF; color: #202722; padding: 4px; border-radius: 12px;">
+        <div style="font-family: inherit; min-width: 195px; max-width: 235px; background: #FAF8F4; color: #1E2420; padding: 4px; border-radius: 12px;">
           ${imageHtml}
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
             <span style="
-              background: ${isLost ? "#FFEFD6" : "#E4F5E4"};
-              color: ${isLost ? "#261900" : "#002115"};
+              background: ${isLost ? "#F9EBD2" : "#E2F0E4"};
+              color: ${isLost ? "#3B2804" : "#0B2B1D"};
               font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 9999px;
             ">${typeLabel}</span>
-            <span style="font-size: 10px; color: #58605B; font-weight: 500;">${formatItemCategory(item.category)}</span>
+            <span style="font-size: 10px; color: #3F4742; font-weight: 500;">${formatItemCategory(item.category)}</span>
           </div>
-          <h4 style="font-size: 14px; font-weight: 600; color: #202722; margin: 4px 0; line-height: 1.35;">
+          <h4 style="font-size: 14px; font-weight: 600; color: #1E2420; margin: 4px 0; line-height: 1.35;">
             ${cleanTitle(item.title)}
           </h4>
-          <div style="font-size: 11px; color: #58605B; border-top: 1px solid #E8E6DF; padding-top: 6px; margin-top: 6px; line-height: 1.4;">
-            <b style="color: #202722;">${campusLoc.name.split(" (")[0]}</b>
-            ${(item.location?.specificLocation || item.specificLocation) ? `<br/><span style="color: #747B75;">${item.location?.specificLocation || item.specificLocation}</span>` : ""}
+          <div style="font-size: 11px; color: #3F4742; border-top: 1px solid #DDD7CB; padding-top: 6px; margin-top: 6px; line-height: 1.4;">
+            <b style="color: #1E2420;">${campusLoc.name.split(" (")[0]}</b>
+            ${(item.location?.specificLocation || item.specificLocation) ? `<br/><span style="color: #545D57;">${item.location?.specificLocation || item.specificLocation}</span>` : ""}
           </div>
           ${actionBtnHtml}
         </div>
@@ -453,7 +453,7 @@ export default function MapCanvas({
           }
           userMarkerRef.current = L.circleMarker([latitude, longitude], {
             radius: 8,
-            color: "#FFFFFF",
+            color: "#FAF8F4",
             weight: 2.5,
             fillColor: "#245B45",
             fillOpacity: 0.95,
@@ -483,7 +483,7 @@ export default function MapCanvas({
           <button
             type="button"
             onClick={handleResetView}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[#E8E6DF] font-label text-[12px] font-medium text-[#245B45] shadow-sm hover:bg-[#F2F1ED] transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FAF8F4] border border-[#DDD7CB] font-label text-[12px] font-medium text-[#245B45] shadow-sm hover:bg-[#ECE8DE] transition cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Sylhet Center</span>
@@ -493,7 +493,7 @@ export default function MapCanvas({
             type="button"
             onClick={handleLocateMe}
             disabled={locating}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[#E8E6DF] font-label text-[12px] font-medium text-[#202722] shadow-sm hover:bg-[#F2F1ED] transition cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FAF8F4] border border-[#DDD7CB] font-label text-[12px] font-medium text-[#1E2420] shadow-sm hover:bg-[#ECE8DE] transition cursor-pointer disabled:opacity-60"
           >
             <Crosshair className={`w-3.5 h-3.5 text-[#245B45] ${locating ? "animate-spin" : ""}`} />
             <span>{locating ? "Locating..." : "Near Me"}</span>
@@ -501,7 +501,7 @@ export default function MapCanvas({
         </div>
 
         {locationNotice && (
-          <div className="px-3 py-1.5 rounded-lg text-[11px] bg-white text-[#996B1D] border border-[#E8E6DF] shadow-md max-w-xs">
+          <div className="px-3 py-1.5 rounded-lg text-[11px] bg-[#FAF8F4] text-[#996B1D] border border-[#DDD7CB] shadow-md max-w-xs">
             {locationNotice}
           </div>
         )}

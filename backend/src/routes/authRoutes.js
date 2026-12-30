@@ -3,7 +3,11 @@ const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const { OAuth2Client } = require("google-auth-library");
 const User = require("../models/User");
-const { authenticateToken } = require("../middleware/auth");
+const {
+  AUTH_COOKIE_NAME,
+  extractAuthToken,
+  authenticateToken,
+} = require("../middleware/auth");
 const {
   getJwtSecret,
   loginLimiter,
@@ -12,6 +16,27 @@ const {
 } = require("../config/security");
 
 const router = express.Router();
+
+function setAuthCookie(res, token) {
+  const isProd = process.env.NODE_ENV === "production";
+  res.cookie(AUTH_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: isProd ? "none" : "lax",
+    secure: isProd,
+    path: "/",
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  });
+}
+
+function clearAuthCookie(res) {
+  const isProd = process.env.NODE_ENV === "production";
+  res.clearCookie(AUTH_COOKIE_NAME, {
+    httpOnly: true,
+    sameSite: isProd ? "none" : "lax",
+    secure: isProd,
+    path: "/",
+  });
+}
 
 /**
  * Helper to generate signed JWT token for an authenticated user.
@@ -101,6 +126,7 @@ router.post("/register", registerLimiter, async (req, res) => {
 
     // 5. Generate JWT token
     const token = generateToken(newUser);
+    setAuthCookie(res, token);
 
     return res.status(201).json({
       success: true,
@@ -162,6 +188,7 @@ router.post("/login", loginLimiter, async (req, res) => {
 
     // Generate JWT token
     const token = generateToken(user);
+    setAuthCookie(res, token);
 
     return res.status(200).json({
       success: true,
@@ -213,6 +240,7 @@ router.post("/google", googleAuthLimiter, async (req, res) => {
       );
       const userObj = devUser.toObject();
       delete userObj.password;
+      setAuthCookie(res, sessionToken);
       return res.status(200).json({
         success: true,
         message: "Signed in with Google (Development Demo Mode).",
@@ -345,6 +373,7 @@ router.post("/google", googleAuthLimiter, async (req, res) => {
 
     // 8. Issue signed custom JWT token
     const jwtToken = generateToken(user);
+    setAuthCookie(res, jwtToken);
     return res.status(200).json({
       success: true,
       message: "Google authentication successful.",
@@ -367,39 +396,48 @@ router.post("/google", googleAuthLimiter, async (req, res) => {
  */
 /**
  * @route   POST /api/auth/logout
- * @desc    Invalidate / Blacklist JWT token upon logout
- * @access  Private (Authenticated)
+ * @desc    Invalidate / Blacklist JWT token and clear auth cookies upon logout
+ * @access  Public / Authenticated (always clears session & blacklists provided token if valid)
  */
-router.post("/logout", authenticateToken, async (req, res) => {
+router.post("/logout", async (req, res) => {
   try {
-    const token = req.token;
-    const decoded = req.tokenPayload;
+    const token = extractAuthToken(req);
 
-    // Calculate expiration date from token exp claim or fallback to 7 days
-    const expiresAt = decoded && decoded.exp
-      ? new Date(decoded.exp * 1000)
-      : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    if (token) {
+      let decoded = null;
+      try {
+        decoded = jwt.verify(token, getJwtSecret(), { ignoreExpiration: true });
+      } catch {
+        decoded = null;
+      }
 
-    const TokenBlacklist = require("../models/TokenBlacklist");
+      const expiresAt =
+        decoded && decoded.exp
+          ? new Date(decoded.exp * 1000)
+          : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
-    // Add token to blacklist collection (with MongoDB TTL auto-cleanup)
-    await TokenBlacklist.findOneAndUpdate(
-      { token },
-      {
-        token,
-        userId: req.user._id,
-        expiresAt,
-        reason: "user_logout",
-      },
-      { upsert: true, new: true }
-    );
+      const TokenBlacklist = require("../models/TokenBlacklist");
+      await TokenBlacklist.findOneAndUpdate(
+        { token },
+        {
+          token,
+          userId: decoded?.id || undefined,
+          expiresAt,
+          reason: "user_logout",
+        },
+        { upsert: true, new: true }
+      );
+    }
+
+    clearAuthCookie(res);
 
     return res.status(200).json({
       success: true,
-      message: "Logged out successfully. Token has been permanently invalidated.",
+      message: "Logged out successfully. Session and token have been permanently invalidated.",
     });
   } catch (error) {
     console.error("❌ Logout error:", error);
+    clearAuthCookie(res);
     return res.status(500).json({
       success: false,
       message: "Failed to securely invalidate session token.",

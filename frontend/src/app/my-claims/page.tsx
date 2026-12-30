@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
   Clock,
@@ -31,6 +32,7 @@ import SafeItemImage from "../../components/SafeItemImage";
 
 export default function MyClaimsPage() {
   const { user, token, isLoading: authLoading } = useAuth();
+  const router = useRouter();
   const [claims, setClaims] = useState<Claim[]>([]);
   const [isFetchingClaims, setIsFetchingClaims] = useState(false);
   const isLoading = authLoading || isFetchingClaims;
@@ -68,13 +70,24 @@ export default function MyClaimsPage() {
   }, [token]);
 
   useEffect(() => {
-    if (!authLoading && token) {
-      const timer = setTimeout(() => {
-        void loadClaims();
-      }, 0);
-      return () => clearTimeout(timer);
+    if (authLoading) return;
+
+    if (!user || !token) {
+      setClaims([]);
+      setError(null);
+      setActivePassClaim(null);
+      setChatClaim(null);
+      setExpandedClaims({});
+      router.replace("/login?redirect=/my-claims");
+      return;
     }
-  }, [authLoading, token, loadClaims]);
+
+    setClaims([]);
+    const timer = setTimeout(() => {
+      void loadClaims();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [authLoading, user?._id, user, token, loadClaims, router]);
 
   const getLocationText = (item: StoredItemReport) => {
     const zoneId = item.location?.campusZone || item.campusLocation || "";
@@ -125,7 +138,7 @@ export default function MyClaimsPage() {
   }, [claims, filterStatus, searchQuery]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F6F2] text-[#202722]">
+    <div className="min-h-screen flex flex-col bg-[#F3F0EA] text-[#1E2420]">
       <Navbar
         onOpenAuth={(tab) => {
           setAuthModalTab(tab);
@@ -138,7 +151,7 @@ export default function MyClaimsPage() {
         <div className="flex items-center justify-between">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 font-label text-[13px] font-medium text-[#58605B] hover:text-[#202722] transition-colors"
+            className="inline-flex items-center gap-1.5 font-label text-[13px] font-medium text-[#3F4742] hover:text-[#1E2420] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Home</span>
@@ -149,7 +162,7 @@ export default function MyClaimsPage() {
               type="button"
               onClick={loadClaims}
               disabled={isLoading}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white border border-[#E8E6DF] font-label text-[13px] font-medium text-[#245B45] hover:bg-[#F2F1ED] transition cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#FAF8F4] border border-[#DDD7CB] font-label text-[13px] font-medium text-[#245B45] hover:bg-[#ECE8DE] transition cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
               <span>Refresh</span>
@@ -158,27 +171,27 @@ export default function MyClaimsPage() {
         </div>
 
         {/* Page Title & User Pill */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E8E6DF]">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#DDD7CB]">
           <div>
-            <h1 className="font-display text-[28px] leading-[34px] lg:text-[40px] lg:leading-[48px] font-semibold tracking-[-0.4px] text-[#202722]">
+            <h1 className="font-display text-[28px] leading-[34px] lg:text-[40px] lg:leading-[48px] font-semibold tracking-[-0.4px] text-[#1E2420]">
               My <span className="italic text-[#245B45]">Claims</span>
             </h1>
-            <p className="font-body text-[14px] leading-[22px] text-[#58605B] mt-1">
+            <p className="font-body text-[14px] leading-[22px] text-[#3F4742] mt-1">
               Check the status of your claimed items, view pickup slips, and coordinate safe handovers.
             </p>
           </div>
 
           {user && (
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E8E6DF] font-body text-[12px] text-[#58605B] shrink-0 self-start sm:self-auto">
-              Logged in as <strong className="text-[#202722]">{user.name}</strong>
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FAF8F4] border border-[#DDD7CB] font-body text-[12px] text-[#3F4742] shrink-0 self-start sm:self-auto">
+              Logged in as <strong className="text-[#1E2420]">{user.name}</strong>
             </span>
           )}
         </div>
 
         {/* Filter Tabs & Search */}
         {user && claims.length > 0 && (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-lg bg-[#F2F1ED] border border-[#E8E6DF]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl bg-[#ECE8DE] border border-[#DDD7CB]">
+            <div className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-lg bg-[#F3F0EA] border border-[#DDD7CB]">
               {[
                 { id: "all", label: "All", count: stats.total },
                 { id: "approved", label: "Approved", count: stats.approved },
@@ -193,8 +206,8 @@ export default function MyClaimsPage() {
                     onClick={() => setFilterStatus(tab.id as typeof filterStatus)}
                     className={`px-3.5 py-1.5 rounded-md font-label text-[13px] font-medium tabular-nums transition-colors cursor-pointer ${
                       isActive
-                        ? "bg-[#245B45] text-white shadow-xs"
-                        : "text-[#58605B] hover:text-[#202722]"
+                        ? "bg-[#245B45] text-[#F5F2EB] shadow-xs"
+                        : "text-[#3F4742] hover:text-[#1E2420]"
                     }`}
                   >
                     {tab.label} ({tab.count})
@@ -205,7 +218,7 @@ export default function MyClaimsPage() {
 
             <div className="relative w-full sm:w-64">
               <Search
-                className="w-4 h-4 text-[#58605B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-[#3F4742] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -213,71 +226,49 @@ export default function MyClaimsPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by title..."
-                className="w-full pl-9 pr-3 py-2 rounded-lg bg-white border border-[#E8E6DF] text-[#202722] font-body text-[13px] placeholder:text-[#747B75] focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 focus:outline-none transition"
+                className="w-full pl-9 pr-3 py-2 rounded-lg bg-[#FAF8F4] border border-[#DDD7CB] text-[#1E2420] font-body text-[13px] placeholder:text-[#545D57] focus:border-[#245B45] focus:ring-2 focus:ring-[#245B45]/15 focus:outline-none transition"
               />
             </div>
           </div>
         )}
 
         {/* Content States */}
-        {authLoading ? (
-          <div className="rounded-2xl bg-white border border-[#E8E6DF] p-12 text-center text-[13px] text-[#58605B] shadow-xs">
+        {authLoading || !user ? (
+          <div className="rounded-2xl bg-[#FAF8F4] border border-[#DDD7CB] p-12 text-center text-[13px] font-medium text-[#3F4742] shadow-xs">
             <RefreshCw className="w-6 h-6 animate-spin text-[#245B45] mx-auto mb-2" />
-            Loading your account...
-          </div>
-        ) : !user ? (
-          <div className="rounded-2xl bg-white border border-[#E8E6DF] p-10 text-center space-y-3 max-w-md mx-auto shadow-xs">
-            <div className="w-11 h-11 rounded-full bg-[#E4F5E4] text-[#245B45] flex items-center justify-center mx-auto">
-              <LogIn className="w-5 h-5" />
-            </div>
-            <h2 className="font-headline text-[22px] font-semibold text-[#202722]">
-              Please sign in
-            </h2>
-            <p className="font-body text-[14px] text-[#58605B]">
-              Sign in to view and manage your submitted claims.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setAuthModalTab("login");
-                setAuthModalOpen(true);
-              }}
-              className="px-5 py-2.5 rounded-lg bg-[#245B45] hover:bg-[#202722] text-white font-label text-[13px] font-medium transition cursor-pointer"
-            >
-              Sign In
-            </button>
+            {authLoading ? "Verifying your session..." : "Redirecting to sign in..."}
           </div>
         ) : error ? (
-          <div className="p-4 rounded-xl bg-[#FFDAD6]/60 border border-[#BA1A1A]/30 text-[#410002] text-[13px] flex items-center gap-2">
+          <div className="p-4 rounded-xl bg-[#FCE2DF]/60 border border-[#BA1A1A]/30 text-[#520808] text-[13px] flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-[#BA1A1A] shrink-0" />
             <span>{error}</span>
           </div>
         ) : isLoading ? (
-          <div className="rounded-2xl bg-white border border-[#E8E6DF] p-12 text-center text-[13px] text-[#58605B] shadow-xs">
+          <div className="rounded-2xl bg-[#FAF8F4] border border-[#DDD7CB] p-12 text-center text-[13px] text-[#3F4742] shadow-xs">
             <RefreshCw className="w-6 h-6 animate-spin text-[#245B45] mx-auto mb-2" />
             Loading claims...
           </div>
         ) : claims.length === 0 ? (
-          <div className="rounded-2xl bg-white border border-[#E8E6DF] p-10 text-center space-y-3 shadow-xs">
-            <h3 className="font-headline text-[22px] font-semibold text-[#202722]">
+          <div className="rounded-2xl bg-[#FAF8F4] border border-[#DDD7CB] p-10 text-center space-y-3 shadow-xs">
+            <h3 className="font-headline text-[22px] font-semibold text-[#1E2420]">
               No claims submitted yet
             </h3>
-            <p className="font-body text-[14px] text-[#58605B] max-w-sm mx-auto">
+            <p className="font-body text-[14px] text-[#3F4742] max-w-sm mx-auto">
               If you found your item in the lost &amp; found feed, submit a claim to get it back.
             </p>
             <Link
               href="/explore"
-              className="inline-block px-5 py-2 rounded-lg bg-[#245B45] hover:bg-[#202722] text-white font-label text-[13px] font-medium transition"
+              className="inline-block px-5 py-2 rounded-lg bg-[#245B45] hover:bg-[#1E2420] text-[#F5F2EB] font-label text-[13px] font-medium transition"
             >
               Browse Items
             </Link>
           </div>
         ) : filteredClaims.length === 0 ? (
-          <div className="rounded-2xl bg-white border border-[#E8E6DF] p-10 text-center space-y-2 shadow-xs">
-            <h3 className="font-headline text-[20px] font-semibold text-[#202722]">
+          <div className="rounded-2xl bg-[#FAF8F4] border border-[#DDD7CB] p-10 text-center space-y-2 shadow-xs">
+            <h3 className="font-headline text-[20px] font-semibold text-[#1E2420]">
               No matching claims
             </h3>
-            <p className="font-body text-[13px] text-[#58605B]">
+            <p className="font-body text-[13px] text-[#3F4742]">
               Try clearing your search or switching status filters.
             </p>
           </div>
@@ -309,7 +300,7 @@ export default function MyClaimsPage() {
                   {/* Top Item Summary Row */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
-                      <div className="w-16 h-16 rounded-xl overflow-hidden bg-[#F2F1ED] border border-[#E8E6DF] shrink-0">
+                      <div className="w-16 h-16 rounded-xl overflow-hidden bg-[#ECE8DE] border border-[#DDD7CB] shrink-0">
                         <SafeItemImage
                           src={imageUrl}
                           alt={item?.title || "Item"}
@@ -320,14 +311,14 @@ export default function MyClaimsPage() {
                       </div>
 
                       <div className="flex flex-col gap-1">
-                        <span className="font-label text-[12px] text-[#58605B] tabular-nums">
+                        <span className="font-label text-[12px] text-[#3F4742] tabular-nums">
                           Claim #{claimId.slice(-6).toUpperCase()} · Filed {formatDate(claim.createdAt)}
                         </span>
-                        <h2 className="font-headline text-[22px] leading-[28px] font-semibold text-[#202722]">
+                        <h2 className="font-headline text-[22px] leading-[28px] font-semibold text-[#1E2420]">
                           {item?.title || "Claimed Item"}
                         </h2>
                         {item && (
-                          <p className="font-body text-[12px] text-[#58605B] flex items-center gap-1">
+                          <p className="font-body text-[12px] text-[#3F4742] flex items-center gap-1">
                             <MapPin className="w-3.5 h-3.5 text-[#245B45] shrink-0" />
                             <span>{getLocationText(item)}</span>
                           </p>
@@ -338,19 +329,19 @@ export default function MyClaimsPage() {
                     {/* Status Badge */}
                     <div className="self-start sm:self-center shrink-0">
                       {isApproved && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E4F5E4] text-[#002115] font-label text-[12px] font-medium">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E2F0E4] text-[#0B2B1D] font-label text-[12px] font-medium">
                           <CheckCircle2 className="w-3.5 h-3.5 text-[#245B45]" />
                           <span>Approved</span>
                         </span>
                       )}
                       {isPending && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFEFD6] text-[#261900] font-label text-[12px] font-medium">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F9EBD2] text-[#3B2804] font-label text-[12px] font-medium">
                           <Clock className="w-3.5 h-3.5 text-[#996B1D]" />
                           <span>Under Review</span>
                         </span>
                       )}
                       {isRejected && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFDAD6] text-[#410002] font-label text-[12px] font-medium">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FCE2DF] text-[#520808] font-label text-[12px] font-medium">
                           <XCircle className="w-3.5 h-3.5 text-[#BA1A1A]" />
                           <span>Declined</span>
                         </span>
@@ -360,12 +351,12 @@ export default function MyClaimsPage() {
 
                   {/* Status Callout Box */}
                   {isApproved && (
-                    <div className="p-4 rounded-xl bg-[#E4F5E4]/50 border border-[#245B45]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="p-4 rounded-xl bg-[#E2F0E4]/50 border border-[#245B45]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="flex flex-col gap-1">
-                        <span className="font-title text-[14px] font-semibold text-[#002115]">
+                        <span className="font-title text-[14px] font-semibold text-[#0B2B1D]">
                           Ready for Collection
                         </span>
-                        <p className="font-body text-[13px] text-[#58605B]">
+                        <p className="font-body text-[13px] text-[#3F4742]">
                           Your ownership is confirmed. Please bring a photo ID to the Lost &amp; Found desk to pick up your item.
                         </p>
                         {claim.reviewNotes && (
@@ -378,7 +369,7 @@ export default function MyClaimsPage() {
                       <button
                         type="button"
                         onClick={() => setActivePassClaim(claim)}
-                        className="px-4 py-2 rounded-lg bg-[#245B45] hover:bg-[#202722] text-white font-label text-[13px] font-medium transition shrink-0 self-start sm:self-auto cursor-pointer"
+                        className="px-4 py-2 rounded-lg bg-[#245B45] hover:bg-[#1E2420] text-[#F5F2EB] font-label text-[13px] font-medium transition shrink-0 self-start sm:self-auto cursor-pointer"
                       >
                         View Pickup Slip
                       </button>
@@ -386,26 +377,26 @@ export default function MyClaimsPage() {
                   )}
 
                   {isPending && (
-                    <div className="p-4 rounded-xl bg-[#FFEFD6]/45 border border-[#B89B63]/40 flex flex-col gap-1">
-                      <span className="font-title text-[14px] font-semibold text-[#261900]">
+                    <div className="p-4 rounded-xl bg-[#F9EBD2]/45 border border-[#B89B63]/40 flex flex-col gap-1">
+                      <span className="font-title text-[14px] font-semibold text-[#3B2804]">
                         Review in Progress
                       </span>
-                      <p className="font-body text-[13px] text-[#58605B]">
+                      <p className="font-body text-[13px] text-[#3F4742]">
                         An administrator is reviewing your verification details against the physical item. You will be notified once verified.
                       </p>
                     </div>
                   )}
 
                   {isRejected && (
-                    <div className="p-4 rounded-xl bg-[#FFDAD6]/45 border border-[#BA1A1A]/25 flex flex-col gap-1">
-                      <span className="font-title text-[14px] font-semibold text-[#410002]">
+                    <div className="p-4 rounded-xl bg-[#FCE2DF]/45 border border-[#BA1A1A]/25 flex flex-col gap-1">
+                      <span className="font-title text-[14px] font-semibold text-[#520808]">
                         Claim Declined
                       </span>
-                      <p className="font-body text-[13px] text-[#58605B]">
+                      <p className="font-body text-[13px] text-[#3F4742]">
                         The information provided did not match the records for this item.
                       </p>
                       {claim.reviewNotes && (
-                        <p className="font-body text-[12px] italic text-[#410002] mt-0.5">
+                        <p className="font-body text-[12px] italic text-[#520808] mt-0.5">
                           &ldquo;{claim.reviewNotes}&rdquo;
                         </p>
                       )}
@@ -413,12 +404,12 @@ export default function MyClaimsPage() {
                   )}
 
                   {/* Footer Actions & Accordion */}
-                  <div className="pt-3 border-t border-[#E8E6DF]">
+                  <div className="pt-3 border-t border-[#DDD7CB]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => toggleDetails(claimId)}
-                        className="font-label text-[13px] font-medium text-[#58605B] hover:text-[#202722] inline-flex items-center gap-1 cursor-pointer transition-colors"
+                        className="font-label text-[13px] font-medium text-[#3F4742] hover:text-[#1E2420] inline-flex items-center gap-1 cursor-pointer transition-colors"
                       >
                         <span>
                           {isExpanded ? "Hide my submitted details" : "View what I submitted"}
@@ -433,7 +424,7 @@ export default function MyClaimsPage() {
                       <button
                         type="button"
                         onClick={() => setChatClaim(claim)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E8E6DF] bg-white font-label text-[13px] font-medium text-[#202722] hover:bg-[#F2F1ED] transition cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#DDD7CB] bg-[#FAF8F4] font-label text-[13px] font-medium text-[#1E2420] hover:bg-[#ECE8DE] transition cursor-pointer"
                       >
                         <MessageSquare className="w-4 h-4 text-[#245B45]" />
                         <span>Handover Chat</span>
@@ -441,21 +432,21 @@ export default function MyClaimsPage() {
                     </div>
 
                     {isExpanded && (
-                      <div className="mt-3 p-4 rounded-xl bg-[#F7F6F2] border border-[#E8E6DF] space-y-2 text-[13px]">
+                      <div className="mt-3 p-4 rounded-xl bg-[#F3F0EA] border border-[#DDD7CB] space-y-2 text-[13px]">
                         <div>
-                          <span className="text-[#747B75] block text-[11px] uppercase tracking-wider font-medium">
+                          <span className="text-[#545D57] block text-[11px] uppercase tracking-wider font-medium">
                             Your Security Answer
                           </span>
-                          <span className="text-[#202722] font-medium">
+                          <span className="text-[#1E2420] font-medium">
                             {claim.secretVerificationAnswer}
                           </span>
                         </div>
                         {claim.proofDetails && (
                           <div>
-                            <span className="text-[#747B75] block text-[11px] uppercase tracking-wider font-medium">
+                            <span className="text-[#545D57] block text-[11px] uppercase tracking-wider font-medium">
                               Additional Details Provided
                             </span>
-                            <span className="text-[#58605B]">{claim.proofDetails}</span>
+                            <span className="text-[#3F4742]">{claim.proofDetails}</span>
                           </div>
                         )}
                       </div>
@@ -472,17 +463,17 @@ export default function MyClaimsPage() {
       {activePassClaim && (
         <div
           onClick={() => setActivePassClaim(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#202722]/40 backdrop-blur-xs modal-backdrop-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E2420]/40 backdrop-blur-xs modal-backdrop-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-sm rounded-2xl bg-white border border-[#E8E6DF] p-6 shadow-xl space-y-4 modal-panel-in"
+            className="relative w-full max-w-sm rounded-2xl bg-[#FAF8F4] border border-[#DDD7CB] p-6 shadow-xl space-y-4 modal-panel-in"
           >
             <button
               type="button"
               onClick={() => setActivePassClaim(null)}
               aria-label="Close slip"
-              className="absolute top-4 right-4 w-8 h-8 rounded-full border border-[#E8E6DF] text-[#58605B] hover:text-[#202722] hover:bg-[#F2F1ED] flex items-center justify-center transition cursor-pointer"
+              className="absolute top-4 right-4 w-8 h-8 rounded-full border border-[#DDD7CB] text-[#3F4742] hover:text-[#1E2420] hover:bg-[#ECE8DE] flex items-center justify-center transition cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -491,20 +482,20 @@ export default function MyClaimsPage() {
               <span className="text-[11px] font-medium text-[#245B45] uppercase tracking-wider">
                 Authorized Collection
               </span>
-              <h3 className="font-headline text-[22px] font-semibold text-[#202722]">
+              <h3 className="font-headline text-[22px] font-semibold text-[#1E2420]">
                 Item Pickup Slip
               </h3>
-              <p className="text-[13px] text-[#58605B]">
+              <p className="text-[13px] text-[#3F4742]">
                 Show this slip at the desk to collect your item.
               </p>
             </div>
 
-            <div className="rounded-xl bg-[#F7F6F2] border border-[#E8E6DF] p-4 space-y-3 text-[13px]">
+            <div className="rounded-xl bg-[#F3F0EA] border border-[#DDD7CB] p-4 space-y-3 text-[13px]">
               <div>
-                <span className="text-[11px] text-[#747B75] uppercase tracking-wider block">
+                <span className="text-[11px] text-[#545D57] uppercase tracking-wider block">
                   Item
                 </span>
-                <span className="font-semibold text-[#202722] text-[15px] block">
+                <span className="font-semibold text-[#1E2420] text-[15px] block">
                   {typeof activePassClaim.itemId === "object"
                     ? activePassClaim.itemId?.title
                     : "Item"}
@@ -513,13 +504,13 @@ export default function MyClaimsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <span className="text-[11px] text-[#747B75] uppercase tracking-wider block">
+                  <span className="text-[11px] text-[#545D57] uppercase tracking-wider block">
                     Claimant
                   </span>
-                  <span className="font-medium text-[#202722] block truncate">{user?.name}</span>
+                  <span className="font-medium text-[#1E2420] block truncate">{user?.name}</span>
                 </div>
                 <div>
-                  <span className="text-[11px] text-[#747B75] uppercase tracking-wider block">
+                  <span className="text-[11px] text-[#545D57] uppercase tracking-wider block">
                     Claim ID
                   </span>
                   <span className="font-mono text-[#245B45] font-semibold block tabular-nums">
@@ -528,12 +519,12 @@ export default function MyClaimsPage() {
                 </div>
               </div>
 
-              <div className="p-3 rounded-lg bg-[#E4F5E4]/50 border border-[#245B45]/20 space-y-1">
-                <span className="font-semibold text-[#002115] flex items-center gap-1.5 text-[12px]">
+              <div className="p-3 rounded-lg bg-[#E2F0E4]/50 border border-[#245B45]/20 space-y-1">
+                <span className="font-semibold text-[#0B2B1D] flex items-center gap-1.5 text-[12px]">
                   <Building2 className="w-3.5 h-3.5 text-[#245B45]" />
                   Pickup Desk
                 </span>
-                <p className="text-[12px] text-[#58605B]">
+                <p className="text-[12px] text-[#3F4742]">
                   Sylhet Lost &amp; Found Desk (Please bring a valid photo ID)
                 </p>
               </div>
@@ -543,7 +534,7 @@ export default function MyClaimsPage() {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="flex-1 py-2 rounded-lg bg-white hover:bg-[#F2F1ED] text-[#202722] font-label text-[13px] font-medium border border-[#E8E6DF] transition flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 py-2 rounded-lg bg-[#FAF8F4] hover:bg-[#ECE8DE] text-[#1E2420] font-label text-[13px] font-medium border border-[#DDD7CB] transition flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Printer className="w-4 h-4 text-[#245B45]" />
                 <span>Print</span>
@@ -551,7 +542,7 @@ export default function MyClaimsPage() {
               <button
                 type="button"
                 onClick={() => setActivePassClaim(null)}
-                className="flex-1 py-2 rounded-lg bg-[#245B45] hover:bg-[#202722] text-white font-label text-[13px] font-medium transition cursor-pointer"
+                className="flex-1 py-2 rounded-lg bg-[#245B45] hover:bg-[#1E2420] text-[#F5F2EB] font-label text-[13px] font-medium transition cursor-pointer"
               >
                 Close
               </button>

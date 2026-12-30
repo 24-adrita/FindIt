@@ -38,7 +38,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body
-        className="font-body min-h-full flex flex-col bg-[#F7F6F2] text-[#202722] antialiased selection:bg-[#E4F5E4] selection:text-[#002115]"
+        className="font-body min-h-full flex flex-col bg-[#F3F0EA] text-[#1E2420] antialiased selection:bg-[#E2F0E4] selection:text-[#0B2B1D]"
         suppressHydrationWarning
       >
         <AuthProvider>{children}</AuthProvider>

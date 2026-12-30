@@ -266,6 +266,21 @@ export async function fetchMatchesForItem(
 
 import { UserProfile, AuthResponse, Claim, CreateClaimPayload, ClaimStatus, NotificationItem, NotificationsResponse } from "../types/item";
 
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+function handleAuthFailureStatus(status: number) {
+  if (status === 401 && typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("findit:session-invalidated", { detail: { status } }));
+  }
+}
+
 /**
  * Register a new student account.
  */
@@ -279,39 +294,46 @@ export async function registerUser(userData: {
   const res = await fetch(`${API_BASE}/api/auth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    credentials: "include",
     body: JSON.stringify(userData),
   });
 
   const json = await res.json();
   if (!res.ok || !json.success) {
-    throw new Error(json.message || "Registration failed.");
+    throw new ApiError(json.message || "Registration failed.", res.status);
   }
 
   return json;
 }
 
 /**
- * Authenticate existing user with email and password.
+ * Securely invalidates the current JWT session token on the backend blacklist and clears auth cookies.
  */
-/**
- * Securely invalidates the current JWT session token on the backend blacklist.
- */
-export async function logoutUser(token?: string | null): Promise<void> {
-  if (!token) return;
+export async function logoutUser(token?: string | null): Promise<boolean> {
   try {
-    await fetch(`${API_BASE}/api/auth/logout`, {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+
+    const res = await fetch(`${API_BASE}/api/auth/logout`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+      headers,
+      credentials: "include",
+      keepalive: true,
     });
+    return res.ok;
   } catch (err) {
-    // Non-blocking fallback; client logout proceeds even if network fails
     console.warn("Session logout notice:", err);
+    return false;
   }
 }
 
+/**
+ * Authenticate existing user with email and password.
+ */
 export async function loginUser(credentials: {
   email: string;
   password: string;
@@ -319,12 +341,13 @@ export async function loginUser(credentials: {
   const res = await fetch(`${API_BASE}/api/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    credentials: "include",
     body: JSON.stringify(credentials),
   });
 
   const json = await res.json();
   if (!res.ok || !json.success) {
-    throw new Error(json.message || "Invalid email or password.");
+    throw new ApiError(json.message || "Invalid email or password.", res.status);
   }
 
   return json;
@@ -353,33 +376,43 @@ export async function googleLoginUser(payload?: {
   const res = await fetch(`${API_BASE}/api/auth/google`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    credentials: "include",
     body: JSON.stringify(body),
   });
 
   const json = await res.json();
   if (!res.ok || !json.success) {
-    throw new Error(json.message || "Google sign-in failed.");
+    throw new ApiError(json.message || "Google sign-in failed.", res.status);
   }
 
   return json;
 }
 
 /**
- * Fetch profile for the currently authenticated user.
+ * Fetch profile for the currently authenticated user directly from backend.
  */
-export async function fetchCurrentUser(token: string): Promise<UserProfile> {
+export async function fetchCurrentUser(
+  token?: string | null,
+  signal?: AbortSignal
+): Promise<UserProfile> {
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+  };
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
   const res = await fetch(`${API_BASE}/api/auth/me`, {
     method: "GET",
-    headers: {
-      "Authorization": `Bearer ${token}`,
-      "Accept": "application/json",
-    },
+    headers,
+    credentials: "include",
     cache: "no-store",
+    signal,
   });
 
   const json = await res.json();
   if (!res.ok || !json.success) {
-    throw new Error(json.message || "Failed to fetch user profile.");
+    throw new ApiError(json.message || "Failed to fetch user profile.", res.status);
   }
 
   return json.user;
@@ -398,12 +431,14 @@ export async function submitClaim(
       "Content-Type": "application/json",
       "Authorization": `Bearer ${token}`,
     },
+    credentials: "include",
     body: JSON.stringify(payload),
   });
 
   const json = await res.json();
   if (!res.ok || !json.success) {
-    throw new Error(json.message || "Failed to submit ownership claim.");
+    handleAuthFailureStatus(res.status);
+    throw new ApiError(json.message || "Failed to submit ownership claim.", res.status);
   }
 
   return json;
@@ -419,12 +454,14 @@ export async function fetchMyClaims(token: string): Promise<Claim[]> {
       "Authorization": `Bearer ${token}`,
       "Accept": "application/json",
     },
+    credentials: "include",
     cache: "no-store",
   });
 
   const json = await res.json();
   if (!res.ok || !json.success) {
-    throw new Error(json.message || "Failed to retrieve your claims.");
+    handleAuthFailureStatus(res.status);
+    throw new ApiError(json.message || "Failed to retrieve your claims.", res.status);
   }
 
   return json.data || [];
@@ -444,12 +481,14 @@ export async function fetchAdminClaims(
       "Authorization": `Bearer ${token}`,
       "Accept": "application/json",
     },
+    credentials: "include",
     cache: "no-store",
   });
 
   const json = await res.json();
   if (!res.ok || !json.success) {
-    throw new Error(json.message || "Failed to fetch claims for administrative review.");
+    handleAuthFailureStatus(res.status);
+    throw new ApiError(json.message || "Failed to fetch claims for administrative review.", res.status);
   }
 
   return { total: json.total || 0, data: json.data || [] };
@@ -470,12 +509,14 @@ export async function updateClaimStatus(
       "Content-Type": "application/json",
       "Authorization": `Bearer ${token}`,
     },
+    credentials: "include",
     body: JSON.stringify({ status, reviewNotes }),
   });
 
   const json = await res.json();
   if (!res.ok || !json.success) {
-    throw new Error(json.message || "Failed to update claim review status.");
+    handleAuthFailureStatus(res.status);
+    throw new ApiError(json.message || "Failed to update claim review status.", res.status);
   }
 
   return json;
@@ -499,12 +540,14 @@ export async function fetchNotifications(
       "Authorization": `Bearer ${token}`,
       "Accept": "application/json",
     },
+    credentials: "include",
     cache: "no-store",
   });
 
   const json = await res.json();
   if (!res.ok || !json.success) {
-    throw new Error(json.message || "Failed to fetch notifications.");
+    handleAuthFailureStatus(res.status);
+    throw new ApiError(json.message || "Failed to fetch notifications.", res.status);
   }
 
   return json;

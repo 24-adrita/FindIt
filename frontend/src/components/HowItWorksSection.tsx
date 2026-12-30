@@ -44,7 +44,7 @@ export default function HowItWorksSection({
       title: "Snap & Report",
       description: "Upload a photo and tag your Sylhet location in seconds.",
       icon: Camera,
-      iconBg: "bg-[#E4F5E4] text-[#002115]",
+      iconBg: "bg-[#E2F0E4] text-[#0B2B1D]",
       action: () => onOpenReport?.("lost"),
       actionLabel: "Start a report",
     },
@@ -53,7 +53,7 @@ export default function HowItWorksSection({
       title: "Smart Matching",
       description: "AI cross-references photos and details across the city.",
       icon: Sparkles,
-      iconBg: "bg-[#E4F5E4] text-[#002115]",
+      iconBg: "bg-[#E2F0E4] text-[#0B2B1D]",
       action: onExploreFeed,
       actionLabel: "Browse live feed",
     },
@@ -62,7 +62,7 @@ export default function HowItWorksSection({
       title: "Verify & Recover",
       description: "Answer private proof questions and collect your item safely.",
       icon: ShieldCheck,
-      iconBg: "bg-[#FFEFD6] text-[#261900]",
+      iconBg: "bg-[#F9EBD2] text-[#3B2804]",
       action: onExploreFeed,
       actionLabel: "View items",
     },
@@ -72,22 +72,22 @@ export default function HowItWorksSection({
     <section
       ref={sectionRef}
       id="how-it-works"
-      className="border-b border-[#E8E6DF] bg-[#F2F1ED]"
+      className="border-b border-[#DDD7CB] bg-[#ECE8DE]"
     >
       <div className="max-w-7xl mx-auto px-6 lg:px-12 py-12 lg:py-16 flex flex-col gap-8">
         {/* Section Header */}
         <div className="flex flex-col items-center text-center gap-3 max-w-2xl mx-auto">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#E8E6DF] font-label text-[12px] leading-[14px] font-medium uppercase tracking-wider text-[#245B45]">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF8F4] border border-[#DDD7CB] font-label text-[12px] leading-[14px] font-medium uppercase tracking-wider text-[#245B45]">
             <span className="w-1.5 h-1.5 rounded-full bg-[#245B45]" aria-hidden="true" />
             <span>How It Works</span>
           </span>
 
-          <h2 className="font-display text-[28px] leading-[34px] lg:text-[40px] lg:leading-[48px] font-semibold tracking-[-0.4px] text-[#202722] text-balance">
+          <h2 className="font-display text-[28px] leading-[34px] lg:text-[40px] lg:leading-[48px] font-semibold tracking-[-0.4px] text-[#1E2420] text-balance">
             Simple <span className="italic text-[#245B45]">3-Step Recovery</span> in Sylhet
           </h2>
 
-          <p className="font-body text-[14px] leading-[22px] text-[#58605B] text-pretty">
-            A trustworthy, <strong className="text-[#202722] font-semibold">community-powered</strong> lost and found network helping people reconnect across Sylhet.
+          <p className="font-body text-[14px] leading-[22px] text-[#3F4742] text-pretty">
+            A trustworthy, <strong className="text-[#1E2420] font-semibold">community-powered</strong> lost and found network helping people reconnect across Sylhet.
           </p>
         </div>
 
@@ -106,7 +106,7 @@ export default function HowItWorksSection({
               >
                 <div className="flex flex-col gap-4">
                   <div className="flex items-center justify-between">
-                    <span className="px-2.5 py-1 rounded-full bg-[#F7F6F2] border border-[#E8E6DF] font-label text-[12px] leading-[14px] font-medium uppercase tracking-wider text-[#58605B] tabular-nums">
+                    <span className="px-2.5 py-1 rounded-full bg-[#F3F0EA] border border-[#DDD7CB] font-label text-[12px] leading-[14px] font-medium uppercase tracking-wider text-[#3F4742] tabular-nums">
                       Step {item.step}
                     </span>
                     <span
@@ -117,10 +117,10 @@ export default function HowItWorksSection({
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <h3 className="font-headline text-[24px] leading-[32px] font-semibold text-[#202722]">
+                    <h3 className="font-headline text-[24px] leading-[32px] font-semibold text-[#1E2420]">
                       {item.title}
                     </h3>
-                    <p className="font-body text-[14px] leading-[22px] text-[#58605B]">
+                    <p className="font-body text-[14px] leading-[22px] text-[#3F4742]">
                       {item.description}
                     </p>
                   </div>
@@ -132,7 +132,7 @@ export default function HowItWorksSection({
                     e.stopPropagation();
                     item.action?.();
                   }}
-                  className="self-start inline-flex items-center gap-1.5 font-label text-[13px] font-medium text-[#245B45] hover:text-[#202722] transition-colors duration-150 cursor-pointer group"
+                  className="self-start inline-flex items-center gap-1.5 font-label text-[13px] font-medium text-[#245B45] hover:text-[#1E2420] transition-colors duration-150 cursor-pointer group"
                 >
                   <span>{item.actionLabel}</span>
                   <ArrowRight

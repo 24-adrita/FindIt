@@ -159,13 +159,13 @@ export default function SearchModal({
       role="dialog"
       aria-modal="true"
       aria-label="Search lost and found items"
-      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-[#202722]/40 backdrop-blur-xs modal-backdrop-in"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-[#1E2420]/40 backdrop-blur-xs modal-backdrop-in"
     >
       <div className="fixed inset-0" onClick={onClose} />
 
-      <div className="relative w-full max-w-xl bg-white border border-[#E8E6DF] rounded-2xl shadow-xl overflow-hidden z-10 flex flex-col max-h-[76vh] modal-panel-in">
+      <div className="relative w-full max-w-xl bg-[#FAF8F4] border border-[#DDD7CB] rounded-2xl shadow-xl overflow-hidden z-10 flex flex-col max-h-[76vh] modal-panel-in">
         {/* Top Search Input */}
-        <div className="flex items-center gap-3 px-4 sm:px-5 py-3.5 border-b border-[#E8E6DF] bg-white">
+        <div className="flex items-center gap-3 px-4 sm:px-5 py-3.5 border-b border-[#DDD7CB] bg-[#FAF8F4]">
           <Search className="w-4 h-4 text-[#245B45] shrink-0" />
           <input
             ref={inputRef}
@@ -173,25 +173,25 @@ export default function SearchModal({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search lost or found items in Sylhet..."
-            className="w-full text-[14px] bg-transparent text-[#202722] placeholder:text-[#747B75] focus:outline-none"
+            className="w-full text-[14px] bg-transparent text-[#1E2420] placeholder:text-[#545D57] focus:outline-none"
           />
           {query ? (
             <button
               type="button"
               onClick={() => setQuery("")}
-              className="p-1 rounded-md text-[#747B75] hover:text-[#202722] hover:bg-[#F2F1ED] transition cursor-pointer"
+              className="p-1 rounded-md text-[#545D57] hover:text-[#1E2420] hover:bg-[#ECE8DE] transition cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           ) : (
-            <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-medium text-[#58605B] bg-[#F7F6F2] border border-[#E8E6DF]">
+            <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-medium text-[#3F4742] bg-[#F3F0EA] border border-[#DDD7CB]">
               ESC
             </kbd>
           )}
         </div>
 
         {/* Type Switcher & Suggestions */}
-        <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-2.5 border-b border-[#E8E6DF] bg-[#F7F6F2] text-[12px]">
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-2.5 border-b border-[#DDD7CB] bg-[#F3F0EA] text-[12px]">
           <div className="flex items-center gap-1">
             {(
               [
@@ -206,8 +206,8 @@ export default function SearchModal({
                 onClick={() => setTypeFilter(tab.id)}
                 className={`px-2.5 py-1 rounded-md text-[12px] font-medium transition cursor-pointer ${
                   typeFilter === tab.id
-                    ? "bg-white text-[#245B45] shadow-xs border border-[#E8E6DF]"
-                    : "text-[#58605B] hover:text-[#202722]"
+                    ? "bg-[#FAF8F4] text-[#245B45] shadow-xs border border-[#DDD7CB]"
+                    : "text-[#3F4742] hover:text-[#1E2420]"
                 }`}
               >
                 {tab.label}
@@ -216,13 +216,13 @@ export default function SearchModal({
           </div>
 
           <div className="hidden sm:flex items-center gap-1.5 text-[11px]">
-            <span className="text-[#747B75] mr-1">Suggestions:</span>
+            <span className="text-[#545D57] mr-1">Suggestions:</span>
             {quickChips.slice(0, 3).map((chip) => (
               <button
                 key={chip.label}
                 type="button"
                 onClick={() => setQuery(chip.query)}
-                className="px-2 py-0.5 rounded-full bg-white hover:border-[#245B45] text-[#58605B] hover:text-[#202722] border border-[#E8E6DF] transition cursor-pointer"
+                className="px-2 py-0.5 rounded-full bg-[#FAF8F4] hover:border-[#245B45] text-[#3F4742] hover:text-[#1E2420] border border-[#DDD7CB] transition cursor-pointer"
               >
                 {chip.label}
               </button>
@@ -231,17 +231,17 @@ export default function SearchModal({
         </div>
 
         {/* Results */}
-        <div ref={listRef} className="p-2 overflow-y-auto divide-y divide-[#E8E6DF] flex-1 bg-white">
+        <div ref={listRef} className="p-2 overflow-y-auto divide-y divide-[#DDD7CB] flex-1 bg-[#FAF8F4]">
           {!query.trim() ? (
             <div className="py-12 px-4 text-center space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-[#F2F1ED] border border-[#E8E6DF] flex items-center justify-center text-[#245B45] mx-auto">
+              <div className="w-10 h-10 rounded-xl bg-[#ECE8DE] border border-[#DDD7CB] flex items-center justify-center text-[#245B45] mx-auto">
                 <Search className="w-5 h-5" />
               </div>
               <div className="space-y-1">
-                <p className="text-[14px] font-semibold text-[#202722]">
+                <p className="text-[14px] font-semibold text-[#1E2420]">
                   Search lost or found items across Sylhet
                 </p>
-                <p className="text-[12px] text-[#58605B] max-w-xs mx-auto">
+                <p className="text-[12px] text-[#3F4742] max-w-xs mx-auto">
                   Type an item title, category, or area (e.g. &ldquo;wallet&rdquo;, &ldquo;backpack&rdquo;, &ldquo;Amberkhana&rdquo;).
                 </p>
               </div>
@@ -252,7 +252,7 @@ export default function SearchModal({
                     key={chip.label}
                     type="button"
                     onClick={() => setQuery(chip.query)}
-                    className="px-3 py-1 rounded-full bg-[#F7F6F2] hover:bg-[#E4F5E4]/50 text-[#58605B] hover:text-[#245B45] border border-[#E8E6DF] text-[12px] transition cursor-pointer"
+                    className="px-3 py-1 rounded-full bg-[#F3F0EA] hover:bg-[#E2F0E4]/50 text-[#3F4742] hover:text-[#245B45] border border-[#DDD7CB] text-[12px] transition cursor-pointer"
                   >
                     {chip.label}
                   </button>
@@ -261,17 +261,17 @@ export default function SearchModal({
             </div>
           ) : filtered.length === 0 ? (
             <div className="py-12 px-4 text-center space-y-2">
-              <Search className="w-6 h-6 text-[#747B75] mx-auto" />
-              <p className="text-[14px] font-medium text-[#202722]">
+              <Search className="w-6 h-6 text-[#545D57] mx-auto" />
+              <p className="text-[14px] font-medium text-[#1E2420]">
                 No items match &quot;{query}&quot;
               </p>
-              <p className="text-[12px] text-[#58605B]">
+              <p className="text-[12px] text-[#3F4742]">
                 Try searching for a different item name, color, or location like Amberkhana or Zindabazar.
               </p>
             </div>
           ) : (
             <>
-              <div className="px-3 py-1.5 text-[11px] font-medium uppercase tracking-wider text-[#747B75] flex items-center justify-between">
+              <div className="px-3 py-1.5 text-[11px] font-medium uppercase tracking-wider text-[#545D57] flex items-center justify-between">
                 <span>Matching Reports</span>
                 <span className="tabular-nums">{filtered.length} found</span>
               </div>
@@ -297,11 +297,11 @@ export default function SearchModal({
                     onMouseEnter={() => setSelectedIndex(index)}
                     onClick={() => handleSelectItem(item)}
                     className={`px-3 py-2.5 rounded-xl transition flex items-center justify-between gap-3 cursor-pointer ${
-                      isSelected ? "bg-[#F2F1ED] text-[#202722]" : "hover:bg-[#F7F6F2] text-[#202722]"
+                      isSelected ? "bg-[#ECE8DE] text-[#1E2420]" : "hover:bg-[#F3F0EA] text-[#1E2420]"
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-lg bg-[#F2F1ED] border border-[#E8E6DF] overflow-hidden shrink-0 flex items-center justify-center text-[#245B45]">
+                      <div className="w-10 h-10 rounded-lg bg-[#ECE8DE] border border-[#DDD7CB] overflow-hidden shrink-0 flex items-center justify-center text-[#245B45]">
                         <SafeItemImage
                           src={imageUrl}
                           alt={item.title}
@@ -318,11 +318,11 @@ export default function SearchModal({
                               isLost ? "bg-[#B89B63]" : "bg-[#245B45]"
                             }`}
                           />
-                          <h4 className="text-[13px] font-medium truncate text-[#202722]">
+                          <h4 className="text-[13px] font-medium truncate text-[#1E2420]">
                             {item.title}
                           </h4>
                         </div>
-                        <p className="text-[11px] text-[#58605B] truncate">
+                        <p className="text-[11px] text-[#3F4742] truncate">
                           {zone} &bull; {dateStr}
                         </p>
                       </div>
@@ -332,15 +332,15 @@ export default function SearchModal({
                       <span
                         className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
                           isLost
-                            ? "bg-[#FFEFD6] text-[#261900]"
-                            : "bg-[#E4F5E4] text-[#002115]"
+                            ? "bg-[#F9EBD2] text-[#3B2804]"
+                            : "bg-[#E2F0E4] text-[#0B2B1D]"
                         }`}
                       >
                         {isLost ? "Lost" : "Found"}
                       </span>
 
                       {isSelected && (
-                        <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono text-[#58605B] bg-white border border-[#E8E6DF]">
+                        <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono text-[#3F4742] bg-[#FAF8F4] border border-[#DDD7CB]">
                           ↵
                         </kbd>
                       )}
@@ -353,22 +353,22 @@ export default function SearchModal({
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-2.5 border-t border-[#E8E6DF] bg-[#F7F6F2] flex items-center justify-between text-[11px] text-[#747B75]">
+        <div className="px-4 py-2.5 border-t border-[#DDD7CB] bg-[#F3F0EA] flex items-center justify-between text-[11px] text-[#545D57]">
           <div className="hidden sm:flex items-center gap-3">
             <span className="flex items-center gap-1">
-              <kbd className="px-1 py-0.5 rounded bg-white border border-[#E8E6DF] font-mono text-[9px] text-[#58605B]">
+              <kbd className="px-1 py-0.5 rounded bg-[#FAF8F4] border border-[#DDD7CB] font-mono text-[9px] text-[#3F4742]">
                 ↑↓
               </kbd>{" "}
               navigate
             </span>
             <span className="flex items-center gap-1">
-              <kbd className="px-1 py-0.5 rounded bg-white border border-[#E8E6DF] font-mono text-[9px] text-[#58605B]">
+              <kbd className="px-1 py-0.5 rounded bg-[#FAF8F4] border border-[#DDD7CB] font-mono text-[9px] text-[#3F4742]">
                 ↵
               </kbd>{" "}
               select
             </span>
             <span className="flex items-center gap-1">
-              <kbd className="px-1 py-0.5 rounded bg-white border border-[#E8E6DF] font-mono text-[9px] text-[#58605B]">
+              <kbd className="px-1 py-0.5 rounded bg-[#FAF8F4] border border-[#DDD7CB] font-mono text-[9px] text-[#3F4742]">
                 esc
               </kbd>{" "}
               close
