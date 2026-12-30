@@ -9,7 +9,6 @@ const emailService = require("../services/emailService");
 const smsService = require("../services/smsService");
 const ChatMessage = require("../models/ChatMessage");
 const { claimLimiter, decryptField } = require("../config/security");
-const { clearMatchCache, scoreItemPair } = require("../utils/fallbackMatcher");
 
 const router = express.Router();
 
@@ -212,12 +211,7 @@ router.get("/:id/ai-explanation", authenticateToken, requireRole(["admin"]), asy
       return res.status(400).json({ success: false, message: "Invalid claim ID format." });
     }
 
-    const claim = await Claim.findById(id)
-      .populate({
-        path: "itemId",
-        select: "+imageEmbedding +textEmbedding",
-      })
-      .populate("claimantId");
+    const claim = await Claim.findById(id).populate("itemId claimantId");
     if (!claim) {
       return res.status(404).json({ success: false, message: "Claim not found." });
     }
@@ -232,26 +226,21 @@ router.get("/:id/ai-explanation", authenticateToken, requireRole(["admin"]), asy
       submitterId: claim.claimantId?._id || claim.claimantId,
       type: "lost",
       category: foundItem.category,
-    })
-      .select("+imageEmbedding +textEmbedding")
-      .lean();
+    }).lean();
 
     if (!lostItem) {
       lostItem = await ItemReport.findOne({
         submitterId: claim.claimantId?._id || claim.claimantId,
         type: "lost",
-      })
-        .select("+imageEmbedding +textEmbedding")
-        .lean();
+      }).lean();
     }
 
     // Call FastAPI AI service match-pair endpoint
     const aiServiceUrl = process.env.AI_SERVICE_URL || "http://localhost:8001";
-    const foundObj = foundItem.toObject ? foundItem.toObject() : foundItem;
-
+    
     const requestPayload = {
       foundItemId: String(foundItem._id),
-      foundItemData: foundObj,
+      foundItemData: foundItem.toObject ? foundItem.toObject() : foundItem,
     };
 
     if (lostItem) {
@@ -276,7 +265,7 @@ router.get("/:id/ai-explanation", authenticateToken, requireRole(["admin"]), asy
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(requestPayload),
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(25000),
       });
 
       const aiData = await aiRes.json().catch(() => ({}));
@@ -289,20 +278,19 @@ router.get("/:id/ai-explanation", authenticateToken, requireRole(["admin"]), asy
           ...aiData,
         });
       }
-    } catch (aiErr) {
-      console.warn("⚠️ FastAPI match-pair unavailable, using cached vector/metadata explanation:", aiErr.message);
-    }
 
-    // Graceful fallback using cached MongoDB vectors and 5-factor scoring
-    const pairResult = scoreItemPair(requestPayload.lostItemData, foundObj);
-    return res.status(200).json({
-      success: true,
-      fallback: true,
-      claimId: claim._id,
-      matchedLostReport: lostItem ? { id: lostItem._id, title: lostItem.title } : null,
-      isSynthesizedFromProof: !lostItem,
-      ...pairResult,
-    });
+      return res.status(aiRes.status || 503).json({
+        success: false,
+        message: aiData.detail || aiData.message || "AI explanation service returned an error.",
+      });
+    } catch (aiErr) {
+      console.warn("⚠️ FastAPI match-pair unavailable:", aiErr.message);
+      return res.status(503).json({
+        success: false,
+        message:
+          "The AI matching service is offline, so this claim has no live sub-scores yet. Start the FastAPI service and open the explanation again.",
+      });
+    }
   } catch (err) {
     console.error("❌ Error generating AI explanation for claim:", err);
     return res.status(500).json({ success: false, message: "Internal server error." });
@@ -380,34 +368,22 @@ router.patch("/:id/status", authenticateToken, requireRole(["admin"]), async (re
       // Non-blocking closed-loop AI learning feedback (Positive Match)
       try {
         const aiServiceUrl = process.env.AI_SERVICE_URL || "http://localhost:8001";
-        ItemReport.findOne({
-          submitterId: claim.claimantId,
-          type: "lost",
-        })
-          .select("_id")
-          .lean()
-          .then((lostReport) => {
-            return fetch(`${aiServiceUrl}/api/weights/feedback`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                lostItemId: String(lostReport?._id || item._id),
-                candidateItemId: String(item._id),
-                feedbackType: "accepted_claim",
-                notes: claim.reviewNotes,
-              }),
-              signal: AbortSignal.timeout(4000),
-            });
-          })
-          .catch((err) => {
-            console.warn("Non-blocking feedback sync advisory:", err.message);
-          });
+        fetch(`${aiServiceUrl}/api/weights/feedback`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            lostItemId: String(claim.itemId?._id || claim.itemId),
+            candidateFoundId: String(claim.itemId?._id || claim.itemId),
+            isApproved: true,
+          }),
+        }).catch((err) => {
+          console.warn("Non-blocking feedback sync advisory:", err.message);
+        });
       } catch (err) {}
 
-      // Update item status to 'claimed' and invalidate match cache
+      // Update item status to 'claimed'
       item.status = "claimed";
       await item.save();
-      clearMatchCache();
 
       // Concurrency safeguard: Automatically reject any other pending claims for this item
       const otherPendingClaims = await Claim.find({
@@ -471,28 +447,17 @@ router.patch("/:id/status", authenticateToken, requireRole(["admin"]), async (re
       // Non-blocking closed-loop AI learning feedback (Negative Match)
       try {
         const aiServiceUrl = process.env.AI_SERVICE_URL || "http://localhost:8001";
-        ItemReport.findOne({
-          submitterId: claim.claimantId,
-          type: "lost",
-        })
-          .select("_id")
-          .lean()
-          .then((lostReport) => {
-            return fetch(`${aiServiceUrl}/api/weights/feedback`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                lostItemId: String(lostReport?._id || item._id),
-                candidateItemId: String(item._id),
-                feedbackType: "rejected_claim",
-                notes: claim.reviewNotes,
-              }),
-              signal: AbortSignal.timeout(4000),
-            });
-          })
-          .catch((err) => {
-            console.warn("Non-blocking feedback sync advisory:", err.message);
-          });
+        fetch(`${aiServiceUrl}/api/weights/feedback`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            lostItemId: String(claim.itemId?._id || claim.itemId),
+            candidateFoundId: String(claim.itemId?._id || claim.itemId),
+            isApproved: false,
+          }),
+        }).catch((err) => {
+          console.warn("Non-blocking feedback sync advisory:", err.message);
+        });
       } catch (err) {}
 
       // Trigger Notification for Rejected Claimant
@@ -574,9 +539,6 @@ router.patch("/:id/status", authenticateToken, requireRole(["admin"]), async (re
 router.get("/:id/messages", authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({ success: false, message: "Invalid claim ID format." });
-    }
     const claim = await Claim.findById(id).populate("itemId", "submitterId title");
     if (!claim) {
       return res.status(404).json({ success: false, message: "Claim not found." });
@@ -611,10 +573,6 @@ router.post("/:id/messages", authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
     const { message } = req.body;
-
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({ success: false, message: "Invalid claim ID format." });
-    }
 
     if (!message || !message.trim()) {
       return res.status(400).json({ success: false, message: "Message content cannot be empty." });

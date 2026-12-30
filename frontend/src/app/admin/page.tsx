@@ -120,10 +120,9 @@ export default function AdminDashboardPage() {
     }
   }, [token, user]);
 
-  const sessionScopeKey = `${authLoading}|${user?._id || ""}|${user?.role || ""}|${token || ""}`;
-  const [prevSessionScopeKey, setPrevSessionScopeKey] = useState(sessionScopeKey);
-  if (sessionScopeKey !== prevSessionScopeKey) {
-    setPrevSessionScopeKey(sessionScopeKey);
+  useEffect(() => {
+    if (authLoading) return;
+
     setClaims([]);
     setAiExplanations({});
     setExpandedAi({});
@@ -135,10 +134,6 @@ export default function AdminDashboardPage() {
     setSuccessBanner(null);
     setError(null);
     setSearchQuery("");
-  }
-
-  useEffect(() => {
-    if (authLoading) return;
 
     if (!user || !token) {
       router.replace("/login?redirect=/admin");

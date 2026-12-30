@@ -12,17 +12,6 @@ const storageService = require("../services/storageService");
 const emailService = require("../services/emailService");
 const smsService = require("../services/smsService");
 const User = require("../models/User");
-const {
-  DEFAULT_FALLBACK_WEIGHTS,
-  getCachedMatches,
-  setCachedMatches,
-  clearMatchCache,
-  getMatchCacheStats,
-  getActiveFallbackWeights,
-  tuneFallbackWeights,
-  resetFallbackWeights,
-  computeFallbackMatches,
-} = require("../utils/fallbackMatcher");
 
 /**
  * Helper: parse location from either nested object, flat fields, or JSON string.
@@ -139,9 +128,6 @@ router.post(
         imageUrls.push(...req.body.imageUrls);
       }
 
-      const parsedDate = dateTime ? new Date(dateTime) : new Date();
-      const safeDateTime = Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
-
       // Instantiate Mongoose document
       const itemData = {
         type: effectiveType,
@@ -157,7 +143,7 @@ router.post(
           campusZone: (location.campusZone || "").trim(),
           specificLocation: (location.specificLocation || "").trim(),
         },
-        dateTime: safeDateTime,
+        dateTime: dateTime ? new Date(dateTime) : new Date(),
         imagePaths,
         imageUrls,
         submitterId: req.user?._id || null, // Always attach authenticated user ID
@@ -170,7 +156,6 @@ router.post(
 
       const newItem = new ItemReport(itemData);
       const savedItem = await newItem.save();
-      clearMatchCache();
 
       // Dispatch automated email notification in background (non-blocking)
       if (effectiveEmail) {
@@ -276,10 +261,9 @@ router.get("/", async (req, res) => {
       query.status = status.toLowerCase();
     }
 
-    // Search in title, description, or brand (bounded length for fast, ReDoS-safe queries)
-    if (typeof search === "string" && search.trim() !== "") {
-      const sanitizedSearch = search.trim().slice(0, 100);
-      const searchRegex = new RegExp(escapeRegex(sanitizedSearch), "i");
+    // Search in title, description, or brand
+    if (search && search.trim() !== "") {
+      const searchRegex = new RegExp(escapeRegex(search.trim()), "i");
       query.$or = [
         { title: searchRegex },
         { description: searchRegex },
@@ -287,8 +271,8 @@ router.get("/", async (req, res) => {
       ];
     }
 
-    // Include both photo and text-only reports unless explicitly filtered out
-    if (req.query.withEmptyImages === "false") {
+    // Only return items with images unless withEmptyImages is explicitly set
+    if (req.query.withEmptyImages !== "true") {
       query["imageUrls.0"] = { $exists: true, $ne: null };
     }
 
@@ -453,104 +437,66 @@ router.get("/benchmark/summary", (req, res) => {
 router.get("/weights", async (req, res) => {
   try {
     const aiServiceUrl = process.env.AI_SERVICE_URL || "http://localhost:8001";
-    const response = await fetch(`${aiServiceUrl}/api/weights`, {
-      signal: AbortSignal.timeout(4000),
-    });
+    const response = await fetch(`${aiServiceUrl}/api/weights`);
     const data = await response.json();
-    if (response.ok) {
-      return res.status(200).json(data);
-    }
-  } catch {
-    // Fall back gracefully to backend baseline weights
+    return res.status(response.status).json(data);
+  } catch (err) {
+    return res.status(503).json({
+      success: false,
+      message: "AI service unreachable for weight retrieval.",
+    });
   }
-
-  return res.status(200).json({
-    success: true,
-    fallbackMode: true,
-    currentWeights: getActiveFallbackWeights(),
-    initialWeights: DEFAULT_FALLBACK_WEIGHTS,
-    feedbackStats: {
-      totalFeedbackCount: 0,
-      positiveMatches: 0,
-      negativeMatches: 0,
-      acceptanceRate: 0,
-    },
-  });
 });
 
 /**
  * @route   POST /api/items/weights/tune
  * @desc    Dynamically tune matching weights in real-time
- * @access  Private (Admin only)
+ * @access  Public
  */
 router.post("/weights/tune", authenticateToken, requireRole(["admin"]), async (req, res) => {
-  const result = tuneFallbackWeights(req.body?.weights);
-  if (!result.ok) {
-    return res.status(400).json({
-      success: false,
-      message: result.message,
-    });
-  }
-
   try {
     const aiServiceUrl = process.env.AI_SERVICE_URL || "http://localhost:8001";
     const response = await fetch(`${aiServiceUrl}/api/weights/tune`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(req.body),
-      signal: AbortSignal.timeout(4000),
     });
     const data = await response.json();
-    clearMatchCache();
-    if (response.ok) {
-      return res.status(200).json(data);
-    }
-  } catch {
-    // AI microservice optional: backend fallback weights already updated
+    // Invalidate match cache on weight re-tuning
+    matchCache.clear();
+    return res.status(response.status).json(data);
+  } catch (err) {
+    return res.status(503).json({
+      success: false,
+      message: "AI service unreachable for weight tuning.",
+    });
   }
-
-  return res.status(200).json({
-    success: true,
-    fallbackMode: true,
-    message: "Matching weights updated (cached matcher mode).",
-    activeWeights: result.activeWeights,
-  });
 });
 
 /**
  * @route   POST /api/items/weights/reset
  * @desc    Reset matching weights to baseline
- * @access  Private (Admin only)
+ * @access  Public
  */
 router.post("/weights/reset", authenticateToken, requireRole(["admin"]), async (req, res) => {
-  const activeWeights = resetFallbackWeights();
   try {
     const aiServiceUrl = process.env.AI_SERVICE_URL || "http://localhost:8001";
-    const response = await fetch(`${aiServiceUrl}/api/weights/reset`, {
-      method: "POST",
-      signal: AbortSignal.timeout(4000),
-    });
+    const response = await fetch(`${aiServiceUrl}/api/weights/reset`, { method: "POST" });
     const data = await response.json();
-    clearMatchCache();
-    if (response.ok) {
-      return res.status(200).json(data);
-    }
-  } catch {
-    // AI microservice optional: backend fallback weights already reset
+    matchCache.clear();
+    return res.status(response.status).json(data);
+  } catch (err) {
+    return res.status(503).json({
+      success: false,
+      message: "AI service unreachable for weight reset.",
+    });
   }
-
-  return res.status(200).json({
-    success: true,
-    fallbackMode: true,
-    message: "Weights reset to default baseline.",
-    activeWeights,
-  });
 });
 
 /**
  * @route   POST /api/items/match-feedback
  * @desc    Submit positive/negative match verification feedback for continuous learning
- * @access  Private (Authenticated)
+ * @access  Public
  */
 router.post("/match-feedback", authenticateToken, async (req, res) => {
   try {
@@ -559,15 +505,13 @@ router.post("/match-feedback", authenticateToken, async (req, res) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(req.body),
-      signal: AbortSignal.timeout(4000),
     });
     const data = await response.json();
     return res.status(response.status).json(data);
-  } catch {
-    return res.status(200).json({
-      success: true,
-      fallbackMode: true,
-      message: "Feedback noted (AI microservice offline).",
+  } catch (err) {
+    return res.status(503).json({
+      success: false,
+      message: "AI service unreachable for feedback submission.",
     });
   }
 });
@@ -575,20 +519,21 @@ router.post("/match-feedback", authenticateToken, async (req, res) => {
 /**
  * @route   GET /api/items/cache-telemetry
  * @desc    Fetch comprehensive cache and fallback telemetry from backend and AI service
- * @access  Private (Admin only)
+ * @access  Public
  */
 router.get("/cache-telemetry", authenticateToken, requireRole(["admin"]), async (req, res) => {
-  const backendCache = getMatchCacheStats();
   try {
     const aiServiceUrl = process.env.AI_SERVICE_URL || "http://localhost:8001";
-    const response = await fetch(`${aiServiceUrl}/api/cache/stats`, {
-      signal: AbortSignal.timeout(3000),
-    });
+    const response = await fetch(`${aiServiceUrl}/api/cache/stats`);
     const aiCacheData = response.ok ? await response.json() : null;
 
     return res.status(200).json({
       success: true,
-      backendCache,
+      backendCache: {
+        shortTermMatchCacheSize: matchCache.size,
+        ttlSeconds: MATCH_CACHE_TTL_MS / 1000,
+        type: "In-Memory LRU/TTL Map",
+      },
       aiServiceCache: aiCacheData?.cache || { status: "offline" },
       models: aiCacheData?.modelsLoaded || {},
       fallbacks: aiCacheData?.fallbacks || {
@@ -597,11 +542,15 @@ router.get("/cache-telemetry", authenticateToken, requireRole(["admin"]), async 
         heuristicSecurity: "Active",
       },
     });
-  } catch {
+  } catch (err) {
     return res.status(200).json({
       success: true,
-      backendCache,
-      aiServiceCache: { status: "offline" },
+      backendCache: {
+        shortTermMatchCacheSize: matchCache.size,
+        ttlSeconds: MATCH_CACHE_TTL_MS / 1000,
+        type: "In-Memory LRU/TTL Map",
+      },
+      aiServiceCache: { status: "unreachable" },
     });
   }
 });
@@ -685,6 +634,216 @@ router.get("/:id/admin", authenticateToken, requireRole(["admin"]), async (req, 
   }
 });
 
+// In-Memory Short-Term Cache for AI Match Requests (TTL: 30 seconds)
+const matchCache = new Map();
+const MATCH_CACHE_TTL_MS = 30 * 1000;
+
+function getCachedMatches(key) {
+  const cached = matchCache.get(key);
+  if (!cached) return null;
+  if (Date.now() - cached.timestamp > MATCH_CACHE_TTL_MS) {
+    matchCache.delete(key);
+    return null;
+  }
+  return cached.data;
+}
+
+function setCachedMatches(key, data) {
+  if (matchCache.size > 500) {
+    const oldestKey = matchCache.keys().next().value;
+    matchCache.delete(oldestKey);
+  }
+  matchCache.set(key, { timestamp: Date.now(), data });
+}
+
+const DEFAULT_FALLBACK_WEIGHTS = {
+  visual: 0.2,
+  textual: 0.3,
+  location: 0.15,
+  time: 0.15,
+  attribute: 0.2,
+};
+
+function cosineSimilarityVec(vecA, vecB) {
+  if (!Array.isArray(vecA) || !Array.isArray(vecB) || vecA.length === 0 || vecA.length !== vecB.length) {
+    return null;
+  }
+  let dot = 0;
+  let normA = 0;
+  let normB = 0;
+  for (let i = 0; i < vecA.length; i++) {
+    dot += vecA[i] * vecB[i];
+    normA += vecA[i] * vecA[i];
+    normB += vecB[i] * vecB[i];
+  }
+  if (normA === 0 || normB === 0) return 0;
+  return Math.max(0, Math.min(1, dot / (Math.sqrt(normA) * Math.sqrt(normB))));
+}
+
+function tokenizeText(str) {
+  const stop = new Set([
+    "the", "and", "for", "with", "from", "this", "that", "have", "has", "was",
+    "near", "lost", "found", "item", "report", "very", "some",
+  ]);
+  const words = (str || "").toLowerCase().match(/[a-z0-9]{3,}/g) || [];
+  return new Set(words.filter((w) => !stop.has(w)));
+}
+
+async function computeFallbackMatches(lostItem, topK = 5, customWeights = null) {
+  const weights = { ...DEFAULT_FALLBACK_WEIGHTS, ...(customWeights || {}) };
+  const candidates = await ItemReport.find({ type: "found", status: "active" })
+    .select("-secretVerificationDetail -submitterEmail -submitterPhone -submitterStudentId")
+    .lean();
+
+  const lostTokens = tokenizeText(
+    `${lostItem.title || ""} ${lostItem.description || ""} ${lostItem.brand || ""} ${lostItem.uniqueMarks || ""}`
+  );
+  const lostZone = (lostItem.location?.campusZone || "").trim().toLowerCase();
+  const lostSpec = tokenizeText(lostItem.location?.specificLocation || "");
+  const lostTime = lostItem.dateTime ? new Date(lostItem.dateTime).getTime() : null;
+
+  const scored = candidates.map((cand) => {
+    const visual = cosineSimilarityVec(lostItem.imageEmbedding, cand.imageEmbedding);
+
+    const candTokens = tokenizeText(
+      `${cand.title || ""} ${cand.description || ""} ${cand.brand || ""} ${cand.uniqueMarks || ""}`
+    );
+    const sharedKeywords = [...lostTokens].filter((t) => candTokens.has(t)).sort();
+    let textual = cosineSimilarityVec(lostItem.textEmbedding, cand.textEmbedding);
+    if (textual === null) {
+      const unionSize = new Set([...lostTokens, ...candTokens]).size;
+      textual = unionSize > 0 ? Math.min(1, (sharedKeywords.length / unionSize) * 1.6) : 0;
+    }
+
+    const candZone = (cand.location?.campusZone || "").trim().toLowerCase();
+    const candSpec = tokenizeText(cand.location?.specificLocation || "");
+    let location = null;
+    if (lostZone || candZone || lostSpec.size > 0 || candSpec.size > 0) {
+      let locScore = 0;
+      if (lostZone && candZone) {
+        locScore += lostZone === candZone ? 0.7 : 0.15;
+      } else if (lostZone || candZone) {
+        locScore += 0.3;
+      }
+      if (lostSpec.size > 0 && candSpec.size > 0) {
+        const specOverlap = [...lostSpec].filter((w) => candSpec.has(w)).length;
+        const specUnion = new Set([...lostSpec, ...candSpec]).size;
+        locScore += Math.min(0.3, (specOverlap / specUnion) * 0.4);
+      }
+      location = Math.min(1, locScore);
+    }
+
+    let time = null;
+    const candTime = cand.dateTime ? new Date(cand.dateTime).getTime() : null;
+    if (lostTime && candTime && !Number.isNaN(lostTime) && !Number.isNaN(candTime)) {
+      const deltaDays = Math.abs(candTime - lostTime) / (1000 * 60 * 60 * 24);
+      time = Math.max(0, Math.min(1, Math.exp(-0.1 * deltaDays)));
+    }
+
+    let attrScore = 0;
+    const catA = (lostItem.category || "").toLowerCase();
+    const catB = (cand.category || "").toLowerCase();
+    if (catA && catB) {
+      attrScore += catA === catB ? 0.5 : catA === "other" || catB === "other" ? 0.2 : 0;
+    } else {
+      attrScore += 0.25;
+    }
+    const brandA = (lostItem.brand || "").trim().toLowerCase();
+    const brandB = (cand.brand || "").trim().toLowerCase();
+    if (brandA && brandB && brandA !== "none" && brandB !== "none") {
+      attrScore += brandA === brandB ? 0.25 : 0;
+    } else if (!brandA && !brandB) {
+      attrScore += 0.15;
+    } else {
+      attrScore += 0.1;
+    }
+    const colA = (lostItem.primaryColor || "").trim().toLowerCase();
+    const colB = (cand.primaryColor || "").trim().toLowerCase();
+    if (colA && colB && colA === colB) {
+      attrScore += 0.25;
+    }
+    const attribute = Math.min(1, attrScore);
+
+    const scores = { visual, textual, location, time, attribute };
+    const available = Object.keys(scores).filter((k) => scores[k] !== null);
+    const unavailable = Object.keys(scores).filter((k) => scores[k] === null);
+    const weightSum = available.reduce((sum, k) => sum + (weights[k] || 0), 0) || 1;
+
+    const effectiveWeights = {};
+    let total = 0;
+    for (const k of available) {
+      const normW = (weights[k] || 0) / weightSum;
+      effectiveWeights[k] = Number(normW.toFixed(4));
+      total += normW * scores[k];
+    }
+    const matchScore = Number((Math.max(0, Math.min(1, total)) * 100).toFixed(1));
+
+    const reasons = [];
+    if (visual !== null && visual >= 0.7) reasons.push(`photo similarity (${Math.round(visual * 100)}%)`);
+    if (textual !== null && textual >= 0.5) reasons.push(`similar description (${Math.round(textual * 100)}%)`);
+    if (location !== null && location >= 0.7) reasons.push(`same area (${cand.location?.campusZone || "Sylhet"})`);
+    if (attribute >= 0.7) reasons.push(`matching ${cand.category?.replace("_", " ") || "details"}`);
+    if (reasons.length === 0) reasons.push("general category and report compatibility");
+
+    const visualCues = [];
+    if (catA && catA === catB) visualCues.push(`Same category: ${cand.category.replace("_", " ")}`);
+    if (colA && colA === colB) visualCues.push(`Same color: ${cand.primaryColor}`);
+    if (brandA && brandA === brandB && brandA !== "none") visualCues.push(`Brand: ${cand.brand}`);
+    if (sharedKeywords.length > 0) visualCues.push(`Keywords: ${sharedKeywords.slice(0, 4).join(", ")}`);
+
+    return {
+      itemId: String(cand._id),
+      title: cand.title,
+      category: cand.category || "other",
+      brand: cand.brand || "",
+      primaryColor: cand.primaryColor || "",
+      campusZone: cand.location?.campusZone || "",
+      specificLocation: cand.location?.specificLocation || "",
+      dateTime: cand.dateTime ? new Date(cand.dateTime).toISOString() : "",
+      imageUrls: cand.imageUrls || [],
+      matchScore,
+      matchScoreNormalized: Number((matchScore / 100).toFixed(4)),
+      scoreBreakdown: {
+        visual: visual !== null ? Number(visual.toFixed(4)) : null,
+        textual: textual !== null ? Number(textual.toFixed(4)) : null,
+        location: location !== null ? Number(location.toFixed(4)) : null,
+        time: time !== null ? Number(time.toFixed(4)) : null,
+        attribute: Number(attribute.toFixed(4)),
+      },
+      subScores: {
+        visual: visual !== null ? Number((visual * 100).toFixed(1)) : null,
+        textual: textual !== null ? Number((textual * 100).toFixed(1)) : null,
+        location: location !== null ? Number((location * 100).toFixed(1)) : null,
+        time: time !== null ? Number((time * 100).toFixed(1)) : null,
+        attribute: Number((attribute * 100).toFixed(1)),
+      },
+      effectiveWeights,
+      availableModalities: available,
+      unavailableModalities: unavailable,
+      explanation: `Match score ${matchScore}% based on: ${reasons.join(", ")}.`,
+      visualCues,
+      textualCues: sharedKeywords.length > 0 ? [`Shared words: ${sharedKeywords.slice(0, 5).join(", ")}`] : [],
+      topKeywordsShared: sharedKeywords.slice(0, 8),
+      status: cand.status || "active",
+      verificationNotice: "Ownership must be verified by staff before handover.",
+    };
+  });
+
+  scored.sort((a, b) => b.matchScore - a.matchScore);
+  const topMatches = scored.slice(0, Math.max(1, Math.min(topK, 20)));
+
+  return {
+    success: true,
+    sourceItemId: String(lostItem._id),
+    sourceItemTitle: lostItem.title,
+    totalCandidatesEvaluated: candidates.length,
+    matchesReturned: topMatches.length,
+    matches: topMatches,
+    fallbackMode: true,
+    message: "Matched using cached database vectors and item metadata.",
+  };
+}
+
 /**
  * @route   GET /api/items/:id/matches
  * @desc    Proxy matching request to the FastAPI AI service (OpenCLIP + S-BERT) with in-memory TTL caching
@@ -693,31 +852,16 @@ router.get("/:id/admin", authenticateToken, requireRole(["admin"]), async (req, 
 router.get("/:id/matches", async (req, res) => {
   try {
     const { id } = req.params;
-    const rawTopK = parseInt(String(req.query.topK ?? "5"), 10);
-    const topK = Number.isFinite(rawTopK) ? Math.max(1, Math.min(rawTopK, 20)) : 5;
+    const topK = req.query.topK ? parseInt(req.query.topK, 10) : 5;
 
     // Optional dynamic custom weights passed as JSON string in query
     let customWeights = null;
     if (req.query.weights) {
       try {
-        const parsed =
-          typeof req.query.weights === "string"
-            ? JSON.parse(req.query.weights)
-            : req.query.weights;
-        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-          customWeights = parsed;
-        }
+        customWeights = typeof req.query.weights === "string" ? JSON.parse(req.query.weights) : req.query.weights;
       } catch (wErr) {
         console.warn("Could not parse query weights JSON, falling back to server default:", wErr.message);
       }
-    }
-
-    // Validate MongoDB ObjectId format
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({
-        success: false,
-        message: `Invalid item ID format: "${id}".`,
-      });
     }
 
     // Check short-term in-memory cache
@@ -728,10 +872,16 @@ router.get("/:id/matches", async (req, res) => {
       return res.status(200).json(cachedResponse);
     }
 
-    // Verify item exists, is a lost item, and include cached MongoDB embedding vectors
-    const item = await ItemReport.findById(id)
-      .select("+imageEmbedding +textEmbedding")
-      .lean();
+    // Validate MongoDB ObjectId format
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid item ID format: "${id}".`,
+      });
+    }
+
+    // Verify item exists and is a lost item
+    const item = await ItemReport.findById(id).lean();
     if (!item) {
       return res.status(404).json({
         success: false,

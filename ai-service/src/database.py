@@ -1,5 +1,4 @@
 import logging
-from datetime import datetime, timezone
 from typing import Optional, List, Dict, Any
 from bson import ObjectId
 from bson.errors import InvalidId
@@ -151,7 +150,7 @@ def record_match_feedback(feedback_data: Dict[str, Any]) -> bool:
     """
     try:
         db = get_db()
-        feedback_data["createdAt"] = feedback_data.get("createdAt") or datetime.now(timezone.utc)
+        feedback_data["createdAt"] = feedback_data.get("createdAt") or logging.Formatter().default_msec_format
         db["match_feedback"].insert_one(feedback_data)
         logger.info(f"Recorded match feedback: {feedback_data.get('feedbackType', 'unknown')}")
         return True

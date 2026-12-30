@@ -11,6 +11,7 @@ import {
   MapPin,
   RefreshCw,
   ArrowLeft,
+  LogIn,
   Search,
   Tag,
   Printer,
@@ -72,10 +73,9 @@ export default function MyClaimsPage() {
     }
   }, [token]);
 
-  const sessionScopeKey = `${authLoading}|${user?._id || ""}|${token || ""}`;
-  const [prevSessionScopeKey, setPrevSessionScopeKey] = useState(sessionScopeKey);
-  if (sessionScopeKey !== prevSessionScopeKey) {
-    setPrevSessionScopeKey(sessionScopeKey);
+  useEffect(() => {
+    if (authLoading) return;
+
     setClaims([]);
     setError(null);
     setActivePassClaim(null);
@@ -83,10 +83,6 @@ export default function MyClaimsPage() {
     setExpandedClaims({});
     setFilterStatus("all");
     setSearchQuery("");
-  }
-
-  useEffect(() => {
-    if (authLoading) return;
 
     if (!user || !token) {
       router.replace("/login?redirect=/my-claims");

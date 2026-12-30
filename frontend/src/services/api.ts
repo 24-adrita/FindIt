@@ -651,9 +651,7 @@ export async function getAIWeights(): Promise<{
     acceptanceRate: number;
   };
 }> {
-  const res = await fetch(`${API_BASE}/api/items/weights`, {
-    cache: "no-store",
-  });
+  const res = await fetch(`${API_BASE}/api/items/weights`);
   const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.message || "Failed to fetch weights.");
@@ -669,19 +667,14 @@ export async function tuneAIWeights(weights: Record<string, number>): Promise<{
   message: string;
   activeWeights: Record<string, number>;
 }> {
-  const token =
-    typeof window !== "undefined" ? sessionStorage.getItem("findit_auth_token") : null;
   const res = await fetch(`${API_BASE}/api/items/weights/tune`, {
     method: "POST",
-    headers: buildAuthHeaders(token, { "Content-Type": "application/json" }),
-    credentials: "include",
-    cache: "no-store",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ weights }),
   });
   const json = await res.json();
   if (!res.ok || !json.success) {
-    handleAuthFailureStatus(res.status);
-    throw new ApiError(json.detail || json.message || "Failed to tune weights.", res.status);
+    throw new Error(json.detail || json.message || "Failed to tune weights.");
   }
   return json;
 }
@@ -694,18 +687,10 @@ export async function resetAIWeights(): Promise<{
   message: string;
   activeWeights: Record<string, number>;
 }> {
-  const token =
-    typeof window !== "undefined" ? sessionStorage.getItem("findit_auth_token") : null;
-  const res = await fetch(`${API_BASE}/api/items/weights/reset`, {
-    method: "POST",
-    headers: buildAuthHeaders(token, { Accept: "application/json" }),
-    credentials: "include",
-    cache: "no-store",
-  });
+  const res = await fetch(`${API_BASE}/api/items/weights/reset`, { method: "POST" });
   const json = await res.json();
   if (!res.ok || !json.success) {
-    handleAuthFailureStatus(res.status);
-    throw new ApiError(json.message || "Failed to reset weights.", res.status);
+    throw new Error(json.message || "Failed to reset weights.");
   }
   return json;
 }
@@ -720,19 +705,12 @@ export async function submitMatchFeedback(payload: {
   reportedScore?: number;
   notes?: string;
 }): Promise<{ success: boolean; message: string }> {
-  const token =
-    typeof window !== "undefined" ? sessionStorage.getItem("findit_auth_token") : null;
   const res = await fetch(`${API_BASE}/api/items/match-feedback`, {
     method: "POST",
-    headers: buildAuthHeaders(token, { "Content-Type": "application/json" }),
-    credentials: "include",
-    cache: "no-store",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
   const json = await res.json();
-  if (!res.ok || !json.success) {
-    handleAuthFailureStatus(res.status);
-  }
   return json;
 }
 
@@ -747,9 +725,6 @@ export async function getAICacheTelemetry(): Promise<Record<string, unknown>> {
     credentials: "include",
     cache: "no-store",
   });
-  if (!res.ok) {
-    throw new ApiError("Cache telemetry unavailable.", res.status);
-  }
   return res.json();
 }
 

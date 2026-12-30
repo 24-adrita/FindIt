@@ -39,7 +39,6 @@ export default function MatchesModal({
     if (!itemId) return;
 
     setLoading(true);
-    setMatchData(null);
     setError(null);
     setExpandedIds({});
     setShowLowMatches(false);
