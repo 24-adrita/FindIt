@@ -2,7 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 
 const DEFAULT_BACKEND_URL = "https://findit-tcw2.onrender.com";
 const AUTH_COOKIE_NAME = "findit_auth_token";
-const COOKIE_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
+const COOKIE_SESSION_SENTINEL = "__cookie_session__";
+
+function clearAuthCookie(res: NextResponse, isHttps: boolean): void {
+  res.cookies.set(AUTH_COOKIE_NAME, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isHttps,
+    path: "/",
+    maxAge: 0,
+  });
+}
 
 function getBackendBaseUrl(): string {
   const raw =
@@ -23,6 +33,20 @@ async function proxyRequest(
   const isHttps = req.nextUrl.protocol === "https:";
   const cookieToken = req.cookies.get(AUTH_COOKIE_NAME)?.value;
 
+  const isAuthLoginLike =
+    req.method.toUpperCase() === "POST" &&
+    (targetPath === "api/auth/login" ||
+      targetPath === "api/auth/register" ||
+      targetPath === "api/auth/google");
+  const isAuthLogout =
+    req.method.toUpperCase() === "POST" && targetPath === "api/auth/logout";
+  const isAuthMe =
+    req.method.toUpperCase() === "GET" && targetPath === "api/auth/me";
+  const isUserScopedRoute =
+    targetPath.startsWith("api/auth") ||
+    targetPath.startsWith("api/claims") ||
+    targetPath.startsWith("api/notifications");
+
   const forwardHeaders = new Headers();
   const allowedHeaderNames = [
     "accept",
@@ -38,23 +62,30 @@ async function proxyRequest(
     }
   }
 
-  // Fallback to HttpOnly cookie so server-verified cookie sessions authorize upstream calls
-  if (!forwardHeaders.get("authorization") && cookieToken) {
+  const rawAuthHeader = forwardHeaders.get("authorization");
+  const headerBearer =
+    rawAuthHeader && rawAuthHeader.startsWith("Bearer ")
+      ? rawAuthHeader.slice(7).trim()
+      : null;
+
+  if (!headerBearer || headerBearer === COOKIE_SESSION_SENTINEL) {
+    forwardHeaders.delete("authorization");
+  }
+
+  if (isAuthLogout) {
+    const logoutToken =
+      (headerBearer && headerBearer !== COOKIE_SESSION_SENTINEL ? headerBearer : null) ||
+      cookieToken;
+    if (logoutToken) {
+      forwardHeaders.set("authorization", `Bearer ${logoutToken}`);
+    }
+  } else if (cookieToken) {
+    // Keep same-origin browser requests strictly aligned with the current HttpOnly session cookie
     forwardHeaders.set("authorization", `Bearer ${cookieToken}`);
   }
 
   const hasBody = !["GET", "HEAD"].includes(req.method.toUpperCase());
   const bodyBuffer = hasBody ? await req.arrayBuffer() : undefined;
-
-  const isAuthLoginLike =
-    req.method.toUpperCase() === "POST" &&
-    (targetPath === "api/auth/login" ||
-      targetPath === "api/auth/register" ||
-      targetPath === "api/auth/google");
-  const isAuthLogout =
-    req.method.toUpperCase() === "POST" && targetPath === "api/auth/logout";
-  const isAuthMe =
-    req.method.toUpperCase() === "GET" && targetPath === "api/auth/me";
 
   try {
     const upstream = await fetch(targetUrl, {
@@ -62,6 +93,7 @@ async function proxyRequest(
       headers: forwardHeaders,
       body: bodyBuffer && bodyBuffer.byteLength > 0 ? bodyBuffer : undefined,
       cache: "no-store",
+      signal: isAuthLogout ? AbortSignal.timeout(6000) : undefined,
     });
 
     const responseHeaders = new Headers();
@@ -72,12 +104,16 @@ async function proxyRequest(
         responseHeaders.set(name, val);
       }
     }
+    if (isUserScopedRoute) {
+      responseHeaders.set("cache-control", "no-store, no-cache, must-revalidate, private");
+      responseHeaders.set("pragma", "no-cache");
+    }
 
     const upstreamBytes = await upstream.arrayBuffer();
-    const finalStatus = isAuthLogout && upstream.status === 401 ? 200 : upstream.status;
+    const finalStatus = isAuthLogout ? 200 : upstream.status;
     let responseBody: ArrayBuffer | string = upstreamBytes;
 
-    if (isAuthLogout && upstream.status === 401) {
+    if (isAuthLogout && !upstream.ok) {
       responseHeaders.set("content-type", "application/json");
       responseBody = JSON.stringify({
         success: true,
@@ -101,37 +137,40 @@ async function proxyRequest(
             sameSite: "lax",
             secure: isHttps,
             path: "/",
-            maxAge: COOKIE_MAX_AGE_SECONDS,
           });
         }
       } catch {
         // Ignore JSON parse fallback
       }
-    } else if (isAuthLogout || (isAuthMe && (upstream.status === 401 || upstream.status === 403))) {
-      nextRes.cookies.set(AUTH_COOKIE_NAME, "", {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: isHttps,
-        path: "/",
-        maxAge: 0,
-      });
+    } else if (
+      isAuthLogout ||
+      upstream.status === 401 ||
+      (isAuthMe && upstream.status === 403)
+    ) {
+      clearAuthCookie(nextRes, isHttps);
     }
 
     return nextRes;
   } catch (err) {
+    if (isAuthLogout) {
+      const logoutRes = NextResponse.json(
+        {
+          success: true,
+          message: "Logged out and browser session cleared.",
+        },
+        {
+          status: 200,
+          headers: {
+            "cache-control": "no-store, no-cache, must-revalidate, private",
+          },
+        }
+      );
+      clearAuthCookie(logoutRes, isHttps);
+      return logoutRes;
+    }
     const message =
       err instanceof Error ? err.message : "Unable to reach upstream backend service.";
-    const errorRes = NextResponse.json({ success: false, message }, { status: 502 });
-    if (isAuthLogout) {
-      errorRes.cookies.set(AUTH_COOKIE_NAME, "", {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: isHttps,
-        path: "/",
-        maxAge: 0,
-      });
-    }
-    return errorRes;
+    return NextResponse.json({ success: false, message }, { status: 502 });
   }
 }
 

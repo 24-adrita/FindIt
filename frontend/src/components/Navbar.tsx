@@ -214,7 +214,7 @@ export default function Navbar({
             </div>
           ) : user ? (
             <div className="flex items-center gap-2">
-              <NotificationBell />
+              <NotificationBell key={user._id || user.email} />
 
               <div className="hidden md:flex items-center gap-2 pl-2 pr-3 py-1 rounded-full bg-[#FAF8F4] border border-[#DDD7CB] h-9">
                 {user.avatar ? (

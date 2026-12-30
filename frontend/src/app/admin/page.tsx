@@ -99,51 +99,59 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const loadClaims = useCallback(async () => {
+  const loadClaims = useCallback(async (signal?: AbortSignal) => {
     if (!token || user?.role !== "admin") return;
 
     setIsFetchingClaims(true);
     setError(null);
     try {
-      const result = await fetchAdminClaims(token);
+      const result = await fetchAdminClaims(token, undefined, signal);
+      if (signal?.aborted) return;
       setClaims(result.data || []);
     } catch (err: unknown) {
+      if (signal?.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
       const message =
         err instanceof Error ? err.message : "Failed to load claims.";
       setError(message);
     } finally {
-      setIsFetchingClaims(false);
+      if (!signal?.aborted) {
+        setIsFetchingClaims(false);
+      }
     }
   }, [token, user]);
 
   useEffect(() => {
     if (authLoading) return;
 
+    setClaims([]);
+    setAiExplanations({});
+    setExpandedAi({});
+    setSelectedClaim(null);
+    setActionType(null);
+    setActionNotes("");
+    setChatModalClaim(null);
+    setQrModalItem(null);
+    setSuccessBanner(null);
+    setError(null);
+    setSearchQuery("");
+
     if (!user || !token) {
-      setClaims([]);
-      setAiExplanations({});
-      setExpandedAi({});
-      setSelectedClaim(null);
-      setChatModalClaim(null);
-      setQrModalItem(null);
-      setSuccessBanner(null);
-      setError(null);
       router.replace("/login?redirect=/admin");
       return;
     }
 
     if (user.role !== "admin") {
-      setClaims([]);
-      setAiExplanations({});
-      setExpandedAi({});
       return;
     }
 
-    setClaims([]);
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      void loadClaims();
+      void loadClaims(controller.signal);
     }, 0);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [authLoading, token, user, user?._id, user?.role, loadClaims, router]);
 
   const getLocationName = (locId: string) => {
@@ -271,7 +279,7 @@ export default function AdminDashboardPage() {
           {user?.role === "admin" && (
             <button
               type="button"
-              onClick={loadClaims}
+              onClick={() => void loadClaims()}
               disabled={isLoading}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#FAF8F4] border border-[#DDD7CB] font-label text-[13px] font-medium text-[#245B45] hover:bg-[#ECE8DE] self-start sm:self-auto disabled:opacity-50 cursor-pointer transition"
             >

@@ -38,6 +38,16 @@ export default function ClaimModal({
   const [isSuccess, setIsSuccess] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
+  const [prevUserId, setPrevUserId] = useState<string | null>(user?._id || null);
+  const currentUserId = user?._id || null;
+  if (currentUserId !== prevUserId) {
+    setPrevUserId(currentUserId);
+    setSecretAnswer("");
+    setProofDetails("");
+    setError(null);
+    setIsSuccess(false);
+  }
+
   const handleClose = () => {
     setSecretAnswer("");
     setProofDetails("");

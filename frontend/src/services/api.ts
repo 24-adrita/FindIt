@@ -187,19 +187,22 @@ export async function fetchItems(filters?: {
  */
 export async function submitItemReport(formData: FormData, token?: string): Promise<StoredItemReport> {
   const headers: Record<string, string> = {};
-  if (token) {
+  if (token && token !== "__cookie_session__") {
     headers["Authorization"] = `Bearer ${token}`;
   }
 
   const res = await fetch(`${API_BASE}/api/items`, {
     method: "POST",
     headers,
+    credentials: "include",
+    cache: "no-store",
     body: formData,
   });
 
   const json = await res.json();
 
   if (!res.ok || !json.success) {
+    handleAuthFailureStatus(res.status);
     const errorMsg = json.message || (json.errors ? json.errors.join(", ") : "Failed to create report");
     throw new Error(errorMsg);
   }
@@ -239,8 +242,8 @@ export async function fetchMatchesForItem(
     "Accept": "application/json",
   };
   if (typeof window !== "undefined") {
-    const token = localStorage.getItem("findit_auth_token");
-    if (token) {
+    const token = sessionStorage.getItem("findit_auth_token");
+    if (token && token !== "__cookie_session__") {
       headers["Authorization"] = `Bearer ${token}`;
     }
   }
@@ -248,12 +251,14 @@ export async function fetchMatchesForItem(
   const res = await fetch(`${API_BASE}/api/items/${id}/matches?topK=${topK}`, {
     method: "GET",
     headers,
+    credentials: "include",
     cache: "no-store",
   });
 
   const json = await res.json();
 
   if (!res.ok || !json.success) {
+    handleAuthFailureStatus(res.status);
     throw new Error(json.message || `Failed to fetch AI matches for report ${id}`);
   }
 
@@ -273,6 +278,19 @@ export class ApiError extends Error {
     this.name = "ApiError";
     this.status = status;
   }
+}
+
+export const COOKIE_SESSION_TOKEN = "__cookie_session__";
+
+function buildAuthHeaders(
+  token?: string | null,
+  extra: Record<string, string> = {}
+): Record<string, string> {
+  const headers: Record<string, string> = { ...extra };
+  if (token && token !== COOKIE_SESSION_TOKEN) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+  return headers;
 }
 
 function handleAuthFailureStatus(status: number) {
@@ -311,17 +329,13 @@ export async function registerUser(userData: {
  */
 export async function logoutUser(token?: string | null): Promise<boolean> {
   try {
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-    };
-    if (token) {
-      headers["Authorization"] = `Bearer ${token}`;
-    }
-
     const res = await fetch(`${API_BASE}/api/auth/logout`, {
       method: "POST",
-      headers,
+      headers: buildAuthHeaders(token, {
+        "Content-Type": "application/json",
+      }),
       credentials: "include",
+      cache: "no-store",
       keepalive: true,
     });
     return res.ok;
@@ -395,16 +409,11 @@ export async function fetchCurrentUser(
   token?: string | null,
   signal?: AbortSignal
 ): Promise<UserProfile> {
-  const headers: Record<string, string> = {
-    Accept: "application/json",
-  };
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
-
   const res = await fetch(`${API_BASE}/api/auth/me`, {
     method: "GET",
-    headers,
+    headers: buildAuthHeaders(token, {
+      Accept: "application/json",
+    }),
     credentials: "include",
     cache: "no-store",
     signal,
@@ -427,11 +436,11 @@ export async function submitClaim(
 ): Promise<{ success: boolean; message: string; data: Partial<Claim> }> {
   const res = await fetch(`${API_BASE}/api/claims`, {
     method: "POST",
-    headers: {
+    headers: buildAuthHeaders(token, {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
-    },
+    }),
     credentials: "include",
+    cache: "no-store",
     body: JSON.stringify(payload),
   });
 
@@ -447,15 +456,15 @@ export async function submitClaim(
 /**
  * Fetch all claims filed by the currently authenticated student.
  */
-export async function fetchMyClaims(token: string): Promise<Claim[]> {
+export async function fetchMyClaims(token: string, signal?: AbortSignal): Promise<Claim[]> {
   const res = await fetch(`${API_BASE}/api/claims/my-claims`, {
     method: "GET",
-    headers: {
-      "Authorization": `Bearer ${token}`,
-      "Accept": "application/json",
-    },
+    headers: buildAuthHeaders(token, {
+      Accept: "application/json",
+    }),
     credentials: "include",
     cache: "no-store",
+    signal,
   });
 
   const json = await res.json();
@@ -472,17 +481,18 @@ export async function fetchMyClaims(token: string): Promise<Claim[]> {
  */
 export async function fetchAdminClaims(
   token: string,
-  status?: string
+  status?: string,
+  signal?: AbortSignal
 ): Promise<{ total: number; data: Claim[] }> {
   const query = status && status !== "all" ? `?status=${status}` : "";
   const res = await fetch(`${API_BASE}/api/claims${query}`, {
     method: "GET",
-    headers: {
-      "Authorization": `Bearer ${token}`,
-      "Accept": "application/json",
-    },
+    headers: buildAuthHeaders(token, {
+      Accept: "application/json",
+    }),
     credentials: "include",
     cache: "no-store",
+    signal,
   });
 
   const json = await res.json();
@@ -505,11 +515,11 @@ export async function updateClaimStatus(
 ): Promise<{ success: boolean; message: string; data: { claim: Claim; itemStatus: string } }> {
   const res = await fetch(`${API_BASE}/api/claims/${claimId}/status`, {
     method: "PATCH",
-    headers: {
+    headers: buildAuthHeaders(token, {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
-    },
+    }),
     credentials: "include",
+    cache: "no-store",
     body: JSON.stringify({ status, reviewNotes }),
   });
 
@@ -536,10 +546,9 @@ export async function fetchNotifications(
   const query = unreadOnly ? "?unreadOnly=true" : "";
   const res = await fetch(`${API_BASE}/api/notifications${query}`, {
     method: "GET",
-    headers: {
-      "Authorization": `Bearer ${token}`,
-      "Accept": "application/json",
-    },
+    headers: buildAuthHeaders(token, {
+      Accept: "application/json",
+    }),
     credentials: "include",
     cache: "no-store",
   });
@@ -562,15 +571,17 @@ export async function markNotificationAsRead(
 ): Promise<{ success: boolean; unreadCount: number; data: NotificationItem }> {
   const res = await fetch(`${API_BASE}/api/notifications/${notificationId}/read`, {
     method: "PATCH",
-    headers: {
-      "Authorization": `Bearer ${token}`,
-      "Accept": "application/json",
-    },
+    headers: buildAuthHeaders(token, {
+      Accept: "application/json",
+    }),
+    credentials: "include",
+    cache: "no-store",
   });
 
   const json = await res.json();
   if (!res.ok || !json.success) {
-    throw new Error(json.message || "Failed to mark notification as read.");
+    handleAuthFailureStatus(res.status);
+    throw new ApiError(json.message || "Failed to mark notification as read.", res.status);
   }
 
   return json;
@@ -584,15 +595,17 @@ export async function markAllNotificationsAsRead(
 ): Promise<{ success: boolean; unreadCount: number }> {
   const res = await fetch(`${API_BASE}/api/notifications/read-all`, {
     method: "PATCH",
-    headers: {
-      "Authorization": `Bearer ${token}`,
-      "Accept": "application/json",
-    },
+    headers: buildAuthHeaders(token, {
+      Accept: "application/json",
+    }),
+    credentials: "include",
+    cache: "no-store",
   });
 
   const json = await res.json();
   if (!res.ok || !json.success) {
-    throw new Error(json.message || "Failed to mark all notifications as read.");
+    handleAuthFailureStatus(res.status);
+    throw new ApiError(json.message || "Failed to mark all notifications as read.", res.status);
   }
 
   return json;
@@ -705,7 +718,13 @@ export async function submitMatchFeedback(payload: {
  * Inspect live cache telemetry and fallback mechanisms across services.
  */
 export async function getAICacheTelemetry(): Promise<Record<string, unknown>> {
-  const res = await fetch(`${API_BASE}/api/items/cache-telemetry`);
+  const token =
+    typeof window !== "undefined" ? sessionStorage.getItem("findit_auth_token") : null;
+  const res = await fetch(`${API_BASE}/api/items/cache-telemetry`, {
+    headers: buildAuthHeaders(token, { Accept: "application/json" }),
+    credentials: "include",
+    cache: "no-store",
+  });
   return res.json();
 }
 
@@ -936,16 +955,17 @@ export async function fetchClaimAiExplanation(
 ): Promise<ClaimAiExplanationResponse> {
   const res = await fetch(`${API_BASE}/api/claims/${claimId}/ai-explanation`, {
     method: "GET",
-    headers: {
-      Authorization: `Bearer ${token}`,
+    headers: buildAuthHeaders(token, {
       Accept: "application/json",
-    },
+    }),
+    credentials: "include",
     cache: "no-store",
   });
 
   const json = await res.json();
   if (!res.ok || !json.success) {
-    throw new Error(json.message || "Failed to generate AI explanation for this claim.");
+    handleAuthFailureStatus(res.status);
+    throw new ApiError(json.message || "Failed to generate AI explanation for this claim.", res.status);
   }
 
   return json;
@@ -970,15 +990,16 @@ export async function fetchClaimMessages(
   token: string
 ): Promise<ChatMessageItem[]> {
   const res = await fetch(`${API_BASE}/api/claims/${claimId}/messages`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
+    headers: buildAuthHeaders(token, {
       Accept: "application/json",
-    },
+    }),
+    credentials: "include",
     cache: "no-store",
   });
   const json = await res.json();
   if (!res.ok || !json.success) {
-    throw new Error(json.message || "Failed to load messages.");
+    handleAuthFailureStatus(res.status);
+    throw new ApiError(json.message || "Failed to load messages.", res.status);
   }
   return json.data || [];
 }
@@ -993,16 +1014,18 @@ export async function sendClaimMessage(
 ): Promise<ChatMessageItem> {
   const res = await fetch(`${API_BASE}/api/claims/${claimId}/messages`, {
     method: "POST",
-    headers: {
+    headers: buildAuthHeaders(token, {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
       Accept: "application/json",
-    },
+    }),
+    credentials: "include",
+    cache: "no-store",
     body: JSON.stringify({ message }),
   });
   const json = await res.json();
   if (!res.ok || !json.success) {
-    throw new Error(json.message || "Failed to send message.");
+    handleAuthFailureStatus(res.status);
+    throw new ApiError(json.message || "Failed to send message.", res.status);
   }
   return json.data;
 }

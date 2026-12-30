@@ -15,6 +15,7 @@ import HowItWorksSection from "../components/HowItWorksSection";
 import SearchModal from "../components/SearchModal";
 import HeroMatchPreview from "../components/HeroMatchPreview";
 import Footer from "../components/Footer";
+import { useAuth } from "../context/AuthContext";
 import { SAMPLE_CAMPUS_ITEMS } from "../data/sampleItems";
 import { StoredItemReport, ReportType } from "../types/item";
 import { fetchItems } from "../services/api";
@@ -24,6 +25,7 @@ import {
 } from "lucide-react";
 
 export default function Home() {
+  const { user } = useAuth();
   const [items, setItems] = useState<StoredItemReport[]>(SAMPLE_CAMPUS_ITEMS);
   const [isWeightsOpen, setIsWeightsOpen] = useState(false);
   const [isHowItWorksOpen, setIsHowItWorksOpen] = useState(false);
@@ -310,6 +312,7 @@ export default function Home() {
           {activeTab === "report" && (
             <div id="report-form" className="page-enter space-y-4">
               <ItemUploadForm
+                key={user?._id || "guest"}
                 initialType={reportFormType}
                 onReportCreated={handleReportCreated}
                 onFindMatches={(item) => setSelectedLostItem(item)}
@@ -328,7 +331,7 @@ export default function Home() {
             </div>
           )}
 
-          {activeTab === "admin" && (
+          {activeTab === "admin" && user?.role === "admin" && (
             <div id="admin-preview" className="page-enter space-y-4">
               <div className="flex items-center justify-between p-4 bg-[#FAF8F4] text-[#1E2420] rounded-2xl border border-[#DDD7CB] shadow-xs">
                 <div>

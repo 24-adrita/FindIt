@@ -50,43 +50,53 @@ export default function MyClaimsPage() {
     setExpandedClaims((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const loadClaims = useCallback(async () => {
+  const loadClaims = useCallback(async (signal?: AbortSignal) => {
     if (!token) return;
 
     setIsFetchingClaims(true);
     setError(null);
     try {
-      const data = await fetchMyClaims(token);
+      const data = await fetchMyClaims(token, signal);
+      if (signal?.aborted) return;
       setClaims(data);
     } catch (err: unknown) {
+      if (signal?.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
       const message =
         err instanceof Error
           ? err.message
           : "Could not load claims. Please try again.";
       setError(message);
     } finally {
-      setIsFetchingClaims(false);
+      if (!signal?.aborted) {
+        setIsFetchingClaims(false);
+      }
     }
   }, [token]);
 
   useEffect(() => {
     if (authLoading) return;
 
+    setClaims([]);
+    setError(null);
+    setActivePassClaim(null);
+    setChatClaim(null);
+    setExpandedClaims({});
+    setFilterStatus("all");
+    setSearchQuery("");
+
     if (!user || !token) {
-      setClaims([]);
-      setError(null);
-      setActivePassClaim(null);
-      setChatClaim(null);
-      setExpandedClaims({});
       router.replace("/login?redirect=/my-claims");
       return;
     }
 
-    setClaims([]);
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      void loadClaims();
+      void loadClaims(controller.signal);
     }, 0);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [authLoading, user?._id, user, token, loadClaims, router]);
 
   const getLocationText = (item: StoredItemReport) => {
@@ -160,7 +170,7 @@ export default function MyClaimsPage() {
           {user && (
             <button
               type="button"
-              onClick={loadClaims}
+              onClick={() => void loadClaims()}
               disabled={isLoading}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#FAF8F4] border border-[#DDD7CB] font-label text-[13px] font-medium text-[#245B45] hover:bg-[#ECE8DE] transition cursor-pointer disabled:opacity-50"
             >

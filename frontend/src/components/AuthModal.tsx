@@ -80,13 +80,18 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "login" }: Aut
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
   if (isOpen !== prevIsOpen) {
     setPrevIsOpen(isOpen);
-    if (isOpen) {
-      setTab(defaultTab);
-      setError(null);
-      setSuccessMsg(null);
-      setPassword("");
-      setIsGoogleLoading(false);
-    }
+    setTab(defaultTab);
+    setEmail("");
+    setPassword("");
+    setName("");
+    setStudentId("");
+    setPhone("");
+    setShowLoginPassword(false);
+    setShowRegisterPassword(false);
+    setShowOptionalFields(false);
+    setError(null);
+    setSuccessMsg(null);
+    setIsGoogleLoading(false);
   }
 
   useEffect(() => {

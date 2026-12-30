@@ -32,6 +32,12 @@ export default function NotificationBell() {
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const sessionKey = `${user?._id || ""}|${token || ""}`;
+  const sessionKeyRef = useRef(sessionKey);
+  const unreadCountRef = useRef(unreadCount);
+  useEffect(() => {
+    sessionKeyRef.current = sessionKey;
+    unreadCountRef.current = unreadCount;
+  }, [sessionKey, unreadCount]);
 
   const playChime = useCallback(() => {
     try {
@@ -63,13 +69,15 @@ export default function NotificationBell() {
   const loadNotifications = useCallback(
     async (showLoadingSpinner = false) => {
       if (!token) return;
+      const requestSession = sessionKey;
       if (showLoadingSpinner) setIsLoading(true);
 
       try {
         const res = await fetchNotifications(token);
+        if (sessionKeyRef.current !== requestSession) return;
         const newUnread = res.unreadCount || 0;
 
-        if (newUnread > unreadCount && unreadCount > 0) {
+        if (newUnread > unreadCountRef.current && unreadCountRef.current > 0) {
           playChime();
         }
 
@@ -78,27 +86,23 @@ export default function NotificationBell() {
       } catch (err) {
         console.warn("Failed to fetch notifications:", err);
       } finally {
-        if (showLoadingSpinner) setIsLoading(false);
+        if (showLoadingSpinner && sessionKeyRef.current === requestSession) {
+          setIsLoading(false);
+        }
       }
     },
-    [token, unreadCount, playChime]
+    [token, sessionKey, playChime]
   );
 
-  const [prevSessionKey, setPrevSessionKey] = useState(sessionKey);
-  if (sessionKey !== prevSessionKey) {
-    setPrevSessionKey(sessionKey);
-    setNotifications([]);
-    setUnreadCount(0);
-    setIsOpen(false);
-  }
-
   useEffect(() => {
-    if (!token) return;
+    if (!token || !user?._id) return;
 
     let isMounted = true;
+    const activeSession = `${user._id}|${token}`;
+
     fetchNotifications(token)
       .then((res) => {
-        if (isMounted) {
+        if (isMounted && sessionKeyRef.current === activeSession) {
           setNotifications(res.data || []);
           setUnreadCount(res.unreadCount || 0);
         }
@@ -117,8 +121,8 @@ export default function NotificationBell() {
       if (typeof document !== "undefined" && document.visibilityState === "visible") {
         fetchNotifications(token)
           .then((res) => {
-            if (isMounted) {
-              const prev = unreadCount;
+            if (isMounted && sessionKeyRef.current === activeSession) {
+              const prev = unreadCountRef.current;
               const next = res.unreadCount || 0;
               setNotifications(res.data || []);
               setUnreadCount(next);
@@ -143,7 +147,7 @@ export default function NotificationBell() {
       isMounted = false;
       clearInterval(interval);
     };
-  }, [token, unreadCount, playChime]);
+  }, [token, user?._id, playChime]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
