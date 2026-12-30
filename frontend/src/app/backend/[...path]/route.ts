@@ -72,6 +72,24 @@ async function proxyRequest(
     forwardHeaders.delete("authorization");
   }
 
+  if (isAuthMe && !forwardHeaders.get("authorization") && !cookieToken) {
+    const unauthRes = NextResponse.json(
+      {
+        success: false,
+        message: "Authentication required. Please sign in.",
+      },
+      {
+        status: 401,
+        headers: {
+          "cache-control": "no-store, no-cache, must-revalidate, private",
+          pragma: "no-cache",
+        },
+      }
+    );
+    clearAuthCookie(unauthRes, isHttps);
+    return unauthRes;
+  }
+
   if (isAuthLogout) {
     const logoutToken =
       (headerBearer && headerBearer !== COOKIE_SESSION_SENTINEL ? headerBearer : null) ||

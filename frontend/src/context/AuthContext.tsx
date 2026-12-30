@@ -434,10 +434,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (
         document.visibilityState === "visible" &&
         !isLoggingOutRef.current &&
-        !isAuthenticatingRef.current
+        !isAuthenticatingRef.current &&
+        (userRef.current || getStoredSessionToken())
       ) {
         const now = Date.now();
-        if (now - lastFocusVerifyRef.current < 1500) return;
+        if (now - lastFocusVerifyRef.current < 3000) return;
         lastFocusVerifyRef.current = now;
         void verifyAndRestoreSession({ silent: true });
       }
