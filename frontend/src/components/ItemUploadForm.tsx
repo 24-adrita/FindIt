@@ -56,7 +56,6 @@ export default function ItemUploadForm({
   const [category, setCategory] = useState<ItemCategory>("electronics");
   const [brand, setBrand] = useState("");
   const [primaryColor, setPrimaryColor] = useState("Black");
-  const [secondaryColor, setSecondaryColor] = useState("None");
   const [campusLocation, setCampusLocation] = useState(CAMPUS_LOCATIONS[0].id);
   const [specificLocation, setSpecificLocation] = useState("");
   const [dateTime, setDateTime] = useState("");

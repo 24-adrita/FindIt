@@ -56,7 +56,6 @@ interface RecentItemsListProps {
 
 export default function RecentItemsList({
   items,
-  isLoading = false,
   error = null,
   onRefresh,
   isLive = false,

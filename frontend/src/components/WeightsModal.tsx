@@ -61,11 +61,11 @@ export default function WeightsModal({ isOpen, onClose }: WeightsModalProps) {
       getAIWeights()
         .then((data) => {
           if (!ignore && data?.currentWeights) {
-            setVisualWeight(Math.round((data.currentWeights.visual ?? 0.4) * 100));
-            setTextualWeight(Math.round((data.currentWeights.textual ?? 0.25) * 100));
+            setVisualWeight(Math.round((data.currentWeights.visual ?? 0.2) * 100));
+            setTextualWeight(Math.round((data.currentWeights.textual ?? 0.3) * 100));
             setLocationWeight(Math.round((data.currentWeights.location ?? 0.15) * 100));
-            setTimeWeight(Math.round((data.currentWeights.time ?? 0.1) * 100));
-            setAttributeWeight(Math.round((data.currentWeights.attribute ?? 0.1) * 100));
+            setTimeWeight(Math.round((data.currentWeights.time ?? 0.15) * 100));
+            setAttributeWeight(Math.round((data.currentWeights.attribute ?? 0.2) * 100));
           }
         })
         .catch(() => {});

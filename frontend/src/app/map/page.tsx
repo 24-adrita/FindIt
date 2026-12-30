@@ -20,7 +20,6 @@ import {
   MapPin,
   Search,
   Compass,
-  ArrowRight,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
